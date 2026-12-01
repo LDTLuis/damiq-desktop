@@ -14,6 +14,7 @@ import br.com.damiq.desktop.dominio.usuario.Login;
 import br.com.damiq.desktop.dominio.usuario.Perfil;
 import br.com.damiq.desktop.dominio.usuario.SenhaHash;
 import br.com.damiq.desktop.dominio.usuario.VersaoUsuario;
+import br.com.damiq.desktop.infraestrutura.LiberadoParaTeste;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -194,7 +195,8 @@ class RepositorioUsuariosJdbcTest {
         new RepositorioBarragensJdbc(banco, AutoriaDeTeste.em(AGORA, ana)).salvar(new Barragem(DE_TESTE, "UAT 2", true));
         new RepositorioBarragensJdbc(banco, AutoriaDeTeste.em(AGORA, beto)).salvar(new Barragem(REAL, "João Leite 2"));
 
-        var apagados = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco)).executar();
+        var apagados = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco),
+                LiberadoParaTeste.como("admin", new BarragemId("joao-leite"))).executar();
 
         // beto fica (autor de registro real), com ele a barragem de teste dele, e ana, que gravou essa barragem
         assertEquals(0, apagados.get("usuario"));
@@ -203,7 +205,8 @@ class RepositorioUsuariosJdbcTest {
 
         // sem a autoria real, tudo de teste sai
         executar("UPDATE barragem SET atualizado_por = 1 WHERE id = 'joao-leite'");
-        apagados = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco)).executar();
+        apagados = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco),
+                LiberadoParaTeste.como("admin", new BarragemId("joao-leite"))).executar();
         assertEquals(2, apagados.get("usuario"));
         assertEquals(1, apagados.get("barragem"));
         assertEquals(List.of("joao-leite"), linhas("SELECT id FROM barragem"));

@@ -14,13 +14,17 @@ import br.com.damiq.desktop.aplicacao.medicao.ProcessarMedicoes;
 import br.com.damiq.desktop.aplicacao.medicao.ResultadoProcessamento;
 import br.com.damiq.desktop.aplicacao.motor.Rejeicao;
 import br.com.damiq.desktop.aplicacao.motor.ResultadoLote;
+import br.com.damiq.desktop.aplicacao.usuario.AcessoDeTeste;
+import br.com.damiq.desktop.aplicacao.usuario.AcessoNegadoException;
 import br.com.damiq.desktop.dominio.alerta.NivelResposta;
 import br.com.damiq.desktop.dominio.alerta.Severidade;
 import br.com.damiq.desktop.dominio.barragem.BarragemId;
 import br.com.damiq.desktop.dominio.configuracao.VersaoConfiguracao;
+import br.com.damiq.desktop.dominio.usuario.Perfil;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -37,6 +41,14 @@ class ImportarMedicoesTest {
 
     @Mock
     private ProcessarMedicoes processar;
+
+    private ImportarMedicoes importar;
+
+    @BeforeEach
+    void tecnicoConectado() {
+        importar = new ImportarMedicoes(leitor, processar,
+                AcessoDeTeste.conectado("tecnico", JOAO_LEITE, Perfil.TECNICO_CAMPO));
+    }
 
     private static LeituraInformada leitura(String valor) {
         return new LeituraInformada("PZ-01", "pressao", "2026-09-29T08:00:00", valor, "kPa");
@@ -57,7 +69,7 @@ class ImportarMedicoesTest {
                 List.of(new LinhaArquivo(2, leituras.get(0)), new LinhaArquivo(7, leituras.get(1)))));
         when(processar.executar(eq(JOAO_LEITE), any(), any(), any())).thenReturn(comRejeicao(1));
 
-        var resultado = new ImportarMedicoes(leitor, processar).executar(JOAO_LEITE, ARQUIVO);
+        var resultado = importar.executar(JOAO_LEITE, ARQUIVO);
 
         verify(processar).executar(JOAO_LEITE, leituras, OrigemLeituras.IMPORTACAO, "campo.csv");
         assertEquals(7, resultado.rejeicoes().getFirst().linha());
@@ -69,7 +81,19 @@ class ImportarMedicoesTest {
         when(leitor.ler(ARQUIVO)).thenReturn(new ArquivoLeituras("campo.csv", List.of()));
 
         assertThrows(ArquivoLeiturasInvalidoException.class,
-                () -> new ImportarMedicoes(leitor, processar).executar(JOAO_LEITE, ARQUIVO));
+                () -> importar.executar(JOAO_LEITE, ARQUIVO));
         verifyNoInteractions(processar);
+    }
+
+    @Test
+    void confereOAcessoAntesDeLerOArquivo() {
+        var administrador = new ImportarMedicoes(leitor, processar,
+                AcessoDeTeste.conectado("admin", JOAO_LEITE, Perfil.ADMINISTRADOR));
+        var deOutraBarragem = new ImportarMedicoes(leitor, processar,
+                AcessoDeTeste.conectado("tecnico", new BarragemId("serra-mesa"), Perfil.TECNICO_CAMPO));
+
+        assertThrows(AcessoNegadoException.class, () -> administrador.executar(JOAO_LEITE, ARQUIVO));
+        assertThrows(AcessoNegadoException.class, () -> deOutraBarragem.executar(JOAO_LEITE, ARQUIVO));
+        verifyNoInteractions(leitor, processar);
     }
 }

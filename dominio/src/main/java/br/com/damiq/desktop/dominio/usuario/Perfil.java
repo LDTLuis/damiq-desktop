@@ -8,8 +8,9 @@ import java.util.Set;
  * de permissões, conforme os atores dos casos de uso.
  */
 public enum Perfil {
-    /** Gestão dos usuários e da instalação: desbloqueio, dados de teste, cópia de segurança. */
-    ADMINISTRADOR(EnumSet.of(Permissao.CONSULTAR_DADOS, Permissao.DESBLOQUEAR_USUARIOS, Permissao.APAGAR_DADOS_TESTE)),
+    /** Gestão dos usuários e da instalação: desbloqueio, dados de teste, exclusão da barragem, cópia de segurança. */
+    ADMINISTRADOR(EnumSet.of(Permissao.CONSULTAR_DADOS, Permissao.DESBLOQUEAR_USUARIOS, Permissao.APAGAR_DADOS_TESTE,
+            Permissao.EXCLUIR_BARRAGEM)),
     /** Responsável técnico: acompanha e reconhece alertas; assina laudos (exige registro profissional). */
     ENGENHEIRO(EnumSet.of(
             Permissao.CONSULTAR_DADOS, Permissao.REGISTRAR_LEITURAS, Permissao.RECONHECER_NOTIFICACOES)),

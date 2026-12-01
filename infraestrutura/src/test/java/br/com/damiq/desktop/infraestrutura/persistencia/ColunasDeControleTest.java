@@ -24,6 +24,7 @@ import br.com.damiq.desktop.dominio.instrumento.CodigoInstrumento;
 import br.com.damiq.desktop.dominio.medicao.Medicao;
 import br.com.damiq.desktop.dominio.medicao.TipoMedicao;
 import br.com.damiq.desktop.dominio.usuario.UsuarioId;
+import br.com.damiq.desktop.infraestrutura.LiberadoParaTeste;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -139,7 +140,8 @@ class ColunasDeControleTest {
                     linhas(banco, "SELECT barragem_id, teste FROM " + tabela + " ORDER BY barragem_id"), tabela);
         }
 
-        var apagados = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco)).executar();
+        var apagados = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco),
+                LiberadoParaTeste.como("admin", new BarragemId("joao-leite"))).executar();
 
         assertEquals(1, apagados.get("barragem"));
         assertEquals(1, apagados.get("medicao"));

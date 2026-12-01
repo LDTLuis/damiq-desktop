@@ -53,7 +53,7 @@ class ProcessarMedicoesIntegracaoTest {
         // relógio depois das leituras, para nenhuma ser recusada como futura
         var relogio = Clock.fixed(Instant.parse("2026-09-30T02:00:00Z"), ZoneOffset.UTC);
         processar = new ProcessarMedicoes(barragens, configuracoes, medicoes, new RepositorioProcessamentosJdbc(banco, AutoriaDeTeste.SISTEMA),
-                motor, evento -> {}, relogio, 48);
+                motor, evento -> {}, relogio, LiberadoParaTeste.como("tecnico", JOAO_LEITE), 48);
     }
 
     @Test

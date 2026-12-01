@@ -188,8 +188,8 @@ public class ConfiguracaoAplicacao {
     }
 
     @Bean
-    ExcluirBarragem excluirBarragem(RepositorioBarragens repositorioBarragens) {
-        return new ExcluirBarragem(repositorioBarragens);
+    ExcluirBarragem excluirBarragem(RepositorioBarragens repositorioBarragens, ControleAcesso controleAcesso) {
+        return new ExcluirBarragem(repositorioBarragens, controleAcesso);
     }
 
     @Bean
@@ -206,13 +206,13 @@ public class ConfiguracaoAplicacao {
     }
 
     @Bean
-    ConsultarBarragens consultarBarragens(RepositorioBarragens repositorioBarragens) {
-        return new ConsultarBarragens(repositorioBarragens);
+    ConsultarBarragens consultarBarragens(RepositorioBarragens repositorioBarragens, ControleAcesso controleAcesso) {
+        return new ConsultarBarragens(repositorioBarragens, controleAcesso);
     }
 
     @Bean
-    LimparDadosTeste limparDadosTeste(DataSource bancoDados) {
-        return new LimparDadosTeste(new RepositorioDadosTesteJdbc(bancoDados));
+    LimparDadosTeste limparDadosTeste(DataSource bancoDados, ControleAcesso controleAcesso) {
+        return new LimparDadosTeste(new RepositorioDadosTesteJdbc(bancoDados), controleAcesso);
     }
 
     @Bean
@@ -257,6 +257,7 @@ public class ConfiguracaoAplicacao {
             MotorCalculo motorCalculo,
             PublicadorEventos publicadorEventos,
             Clock relogio,
+            ControleAcesso controleAcesso,
             Environment ambiente) {
         return new ProcessarMedicoes(
                 repositorioBarragens,
@@ -266,6 +267,7 @@ public class ConfiguracaoAplicacao {
                 motorCalculo,
                 publicadorEventos,
                 relogio,
+                controleAcesso,
                 ambiente.getProperty("damiq.motor.historico-por-instrumento", Integer.class, 48));
     }
 
@@ -275,8 +277,11 @@ public class ConfiguracaoAplicacao {
     }
 
     @Bean
-    ImportarMedicoes importarMedicoes(LeitorArquivoLeituras leitorArquivoLeituras, ProcessarMedicoes processarMedicoes) {
-        return new ImportarMedicoes(leitorArquivoLeituras, processarMedicoes);
+    ImportarMedicoes importarMedicoes(
+            LeitorArquivoLeituras leitorArquivoLeituras,
+            ProcessarMedicoes processarMedicoes,
+            ControleAcesso controleAcesso) {
+        return new ImportarMedicoes(leitorArquivoLeituras, processarMedicoes, controleAcesso);
     }
 
     @Bean
@@ -291,19 +296,23 @@ public class ConfiguracaoAplicacao {
     }
 
     @Bean
-    ConsultarNotificacoes consultarNotificacoes(RepositorioNotificacoes repositorioNotificacoes) {
-        return new ConsultarNotificacoes(repositorioNotificacoes);
+    ConsultarNotificacoes consultarNotificacoes(
+            RepositorioNotificacoes repositorioNotificacoes, ControleAcesso controleAcesso) {
+        return new ConsultarNotificacoes(repositorioNotificacoes, controleAcesso);
     }
 
     @Bean
-    ConsultarAcionamento consultarAcionamento(RepositorioBarragens repositorioBarragens) {
-        return new ConsultarAcionamento(repositorioBarragens);
+    ConsultarAcionamento consultarAcionamento(RepositorioBarragens repositorioBarragens, ControleAcesso controleAcesso) {
+        return new ConsultarAcionamento(repositorioBarragens, controleAcesso);
     }
 
     @Bean
     ReconhecerNotificacao reconhecerNotificacao(
-            RepositorioNotificacoes repositorioNotificacoes, PublicadorEventos publicadorEventos, Clock relogio) {
-        return new ReconhecerNotificacao(repositorioNotificacoes, publicadorEventos, relogio);
+            RepositorioNotificacoes repositorioNotificacoes,
+            PublicadorEventos publicadorEventos,
+            Clock relogio,
+            ControleAcesso controleAcesso) {
+        return new ReconhecerNotificacao(repositorioNotificacoes, publicadorEventos, relogio, controleAcesso);
     }
 
     @Bean

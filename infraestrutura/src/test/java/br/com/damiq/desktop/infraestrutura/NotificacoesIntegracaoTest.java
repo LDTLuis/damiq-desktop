@@ -70,12 +70,14 @@ class NotificacoesIntegracaoTest {
 
         repositorio = new RepositorioNotificacoesJdbc(banco, AutoriaDeTeste.SISTEMA);
         notificar = new NotificarAlertas(repositorio, evento -> {}, relogio);
-        consultar = new ConsultarNotificacoes(repositorio);
-        reconhecer = new ReconhecerNotificacao(repositorio, evento -> {}, relogio);
+        consultar = new ConsultarNotificacoes(repositorio, LiberadoParaTeste.como("ana", JOAO_LEITE));
+        reconhecer = new ReconhecerNotificacao(repositorio, evento -> {}, relogio,
+                LiberadoParaTeste.como("ana", JOAO_LEITE));
         // como o OuvinteNotificacoes faz no app
         processar = new ProcessarMedicoes(barragens, configuracoes, new RepositorioMedicoesJdbc(banco),
                 new RepositorioProcessamentosJdbc(banco, AutoriaDeTeste.SISTEMA), motor,
-                evento -> notificar.executar(((MedicoesProcessadas) evento).barragem()), relogio, 48);
+                evento -> notificar.executar(((MedicoesProcessadas) evento).barragem()), relogio,
+                LiberadoParaTeste.como("tecnico", JOAO_LEITE), 48);
     }
 
     private static LeituraInformada pz01(String hora, String kPa) {
@@ -95,12 +97,12 @@ class NotificacoesIntegracaoTest {
         assertTrue(limite.leituraSuspeita());
         assertTrue(repositorio.barragensComAlertasPendentes().isEmpty());
 
-        reconhecer.executar(limite.id(), "Eng. Ana", "Instrumento verificado; leitura de 600 kPa descartada");
+        reconhecer.executar(limite.id(), "Instrumento verificado; leitura de 600 kPa descartada");
 
         assertEquals(List.of(TipoAlerta.FORA_FAIXA_PLAUSIVEL),
                 consultar.abertas(JOAO_LEITE).stream().map(Notificacao::tipoAlerta).toList());
         var auditada = repositorio.buscar(limite.id()).orElseThrow().reconhecida().orElseThrow();
-        assertEquals("Eng. Ana", auditada.por());
+        assertEquals("ana", auditada.por());
         assertEquals(Instant.parse("2026-09-30T02:00:00Z"), auditada.em());
     }
 
@@ -127,7 +129,8 @@ class NotificacoesIntegracaoTest {
     void alertasSemNotificacaoSaoRecuperados() {
         // como se o app fechasse entre gravar o processamento e gerar as notificações
         var semNotificar = new ProcessarMedicoes(barragens, configuracoes, new RepositorioMedicoesJdbc(banco),
-                new RepositorioProcessamentosJdbc(banco, AutoriaDeTeste.SISTEMA), motor, evento -> {}, relogio, 48);
+                new RepositorioProcessamentosJdbc(banco, AutoriaDeTeste.SISTEMA), motor, evento -> {}, relogio,
+                LiberadoParaTeste.como("tecnico", JOAO_LEITE), 48);
         semNotificar.executar(JOAO_LEITE, List.of(pz01("08", "230")), OrigemLeituras.DIGITACAO, null);
         assertEquals(List.of(JOAO_LEITE), repositorio.barragensComAlertasPendentes());
 
