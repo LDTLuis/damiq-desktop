@@ -1,17 +1,21 @@
 package br.com.damiq.desktop.aplicacao.notificacao;
 
 import br.com.damiq.desktop.aplicacao.barragem.RepositorioBarragens;
+import br.com.damiq.desktop.aplicacao.usuario.AcessoNegadoException;
+import br.com.damiq.desktop.aplicacao.usuario.ControleAcesso;
 import br.com.damiq.desktop.dominio.Validacao;
 import br.com.damiq.desktop.dominio.barragem.BarragemId;
 import br.com.damiq.desktop.dominio.barragem.CadastroBarragem;
 import br.com.damiq.desktop.dominio.barragem.ContatoBarragem;
 import br.com.damiq.desktop.dominio.barragem.PapelContato;
+import br.com.damiq.desktop.dominio.usuario.Permissao;
 import java.util.Comparator;
 import java.util.List;
 
 /**
  * Quem acionar em cada nível de resposta, segundo os contatos do PAE no cadastro da barragem (RF-02 e RF-06).
- * Os contatos vêm da Central; aqui só se monta a ordem de acionamento do fluxograma de notificação.
+ * Os contatos vêm da Central; aqui só se monta a ordem de acionamento do fluxograma de notificação. Exige
+ * {@link Permissao#CONSULTAR_DADOS} na barragem do usuário conectado.
  */
 public final class ConsultarAcionamento {
 
@@ -25,22 +29,33 @@ public final class ConsultarAcionamento {
     private record PapelPrevisto(PapelContato papel, String nome, int nivel) {}
 
     private final RepositorioBarragens barragens;
+    private final ControleAcesso controle;
 
-    public ConsultarAcionamento(RepositorioBarragens barragens) {
+    public ConsultarAcionamento(RepositorioBarragens barragens, ControleAcesso controle) {
         this.barragens = Validacao.obrigatorio(barragens, "repositório de barragens");
+        this.controle = Validacao.obrigatorio(controle, "controle de acesso");
     }
 
-    /** Acionamento para o nível de resposta da notificação. */
+    /**
+     * Acionamento para o nível de resposta da notificação.
+     *
+     * @throws AcessoNegadoException se o usuário conectado não puder consultar dados da barragem da notificação
+     */
     public Acionamento para(Notificacao notificacao) {
         return montar(notificacao.barragem(), notificacao.nivelResposta(), notificacao.leituraSuspeita());
     }
 
-    /** Acionamento num nível de resposta (0 a 3), ex.: para a tela do PAE. */
+    /**
+     * Acionamento num nível de resposta (0 a 3), ex.: para a tela do PAE.
+     *
+     * @throws AcessoNegadoException se o usuário conectado não puder consultar dados dessa barragem
+     */
     public Acionamento para(BarragemId barragem, int nivelResposta) {
         return montar(Validacao.obrigatorio(barragem, "barragem"), nivelResposta, false);
     }
 
     private Acionamento montar(BarragemId barragem, int nivelResposta, boolean leituraSuspeita) {
+        controle.exigir(Permissao.CONSULTAR_DADOS, barragem);
         if (nivelResposta == 0) {
             return new Acionamento(barragem, 0, false, List.of(), List.of());
         }

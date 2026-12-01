@@ -2,11 +2,14 @@ package br.com.damiq.desktop.aplicacao.notificacao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import br.com.damiq.desktop.aplicacao.barragem.RepositorioBarragens;
+import br.com.damiq.desktop.aplicacao.usuario.AcessoDeTeste;
+import br.com.damiq.desktop.aplicacao.usuario.AcessoNegadoException;
 import br.com.damiq.desktop.dominio.alerta.CategoriaAlerta;
 import br.com.damiq.desktop.dominio.alerta.Severidade;
 import br.com.damiq.desktop.dominio.alerta.TipoAlerta;
@@ -19,6 +22,7 @@ import br.com.damiq.desktop.dominio.barragem.PapelContato;
 import br.com.damiq.desktop.dominio.barragem.UnidadeFederativa;
 import br.com.damiq.desktop.dominio.barragem.VersaoCadastro;
 import br.com.damiq.desktop.dominio.instrumento.CodigoInstrumento;
+import br.com.damiq.desktop.dominio.usuario.Perfil;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -44,7 +48,8 @@ class ConsultarAcionamentoTest {
     private static final ContatoBarragem PREFEITURA = contato("prefeitura", PapelContato.OUTRO, null, null);
 
     private final RepositorioBarragens barragens = mock(RepositorioBarragens.class);
-    private final ConsultarAcionamento consultar = new ConsultarAcionamento(barragens);
+    private final ConsultarAcionamento consultar = new ConsultarAcionamento(barragens,
+            AcessoDeTeste.conectado("tecnico", BARRAGEM, Perfil.TECNICO_CAMPO));
 
     private static ContatoBarragem contato(String chave, PapelContato papel, Integer nivel, String substitui) {
         return new ContatoBarragem(chave, papel, "Entidade " + chave, null, null, CELULAR, nivel, substitui, false);
@@ -129,5 +134,15 @@ class ConsultarAcionamentoTest {
         assertTrue(acionamento.verificarInstrumentoAntes());
         assertEquals(List.of("coordenador_pae", "empreendedor", "semad"), titulares(acionamento));
         assertFalse(consultar.para(BARRAGEM, 2).verificarInstrumentoAntes());
+    }
+
+    @Test
+    void soNaBarragemDoUsuario() {
+        var deOutraBarragem = new ConsultarAcionamento(barragens,
+                AcessoDeTeste.conectado("tecnico", new BarragemId("serra-mesa"), Perfil.TECNICO_CAMPO));
+
+        assertThrows(AcessoNegadoException.class, () -> deOutraBarragem.para(BARRAGEM, 0));
+        assertThrows(AcessoNegadoException.class,
+                () -> new ConsultarAcionamento(barragens, AcessoDeTeste.semNinguem()).para(BARRAGEM, 2));
     }
 }

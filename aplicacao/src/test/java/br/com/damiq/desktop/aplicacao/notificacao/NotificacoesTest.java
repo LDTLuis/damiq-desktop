@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.com.damiq.desktop.aplicacao.notificacao.NotificacaoEmitida.Motivo;
+import br.com.damiq.desktop.aplicacao.usuario.AcessoDeTeste;
+import br.com.damiq.desktop.aplicacao.usuario.AcessoNegadoException;
+import br.com.damiq.desktop.aplicacao.usuario.ControleAcesso;
 import br.com.damiq.desktop.dominio.alerta.Alerta;
 import br.com.damiq.desktop.dominio.alerta.CategoriaAlerta;
 import br.com.damiq.desktop.dominio.alerta.Severidade;
@@ -14,6 +17,7 @@ import br.com.damiq.desktop.dominio.alerta.TipoAlerta;
 import br.com.damiq.desktop.dominio.barragem.BarragemId;
 import br.com.damiq.desktop.dominio.configuracao.VersaoConfiguracao;
 import br.com.damiq.desktop.dominio.instrumento.CodigoInstrumento;
+import br.com.damiq.desktop.dominio.usuario.Perfil;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -35,8 +39,13 @@ class NotificacoesTest {
     private final List<Object> eventos = new ArrayList<>();
     private final Clock relogio = Clock.fixed(Instant.parse("2026-09-30T02:00:00Z"), ZoneOffset.UTC);
     private final NotificarAlertas notificar = new NotificarAlertas(repositorio, eventos::add, relogio);
-    private final ReconhecerNotificacao reconhecer = new ReconhecerNotificacao(repositorio, eventos::add, relogio);
-    private final ConsultarNotificacoes consultar = new ConsultarNotificacoes(repositorio);
+    private final ControleAcesso ana = AcessoDeTeste.conectado("ana", JOAO_LEITE, Perfil.ENGENHEIRO);
+    private final ReconhecerNotificacao reconhecer = reconhecerComo(ana);
+    private final ConsultarNotificacoes consultar = new ConsultarNotificacoes(repositorio, ana);
+
+    private ReconhecerNotificacao reconhecerComo(ControleAcesso controle) {
+        return new ReconhecerNotificacao(repositorio, eventos::add, relogio, controle);
+    }
 
     private static Alerta alerta(CodigoInstrumento instrumento, TipoAlerta tipo, Severidade severidade, boolean suspeita) {
         var categoria = tipo == TipoAlerta.LIMITE ? CategoriaAlerta.SEGURANCA : CategoriaAlerta.QUALIDADE;
@@ -120,10 +129,10 @@ class NotificacoesTest {
         gravar(PZ_01, Severidade.ALERTA);
         var primeira = notificar.executar(JOAO_LEITE).getFirst().notificacao();
 
-        var reconhecida = reconhecer.executar(primeira.id(), "Eng. Ana", "  Inspeção agendada  ");
+        var reconhecida = reconhecer.executar(primeira.id(), "  Inspeção agendada  ");
 
         assertFalse(reconhecida.aberta());
-        assertEquals("Eng. Ana", reconhecida.reconhecida().orElseThrow().por());
+        assertEquals("ana", reconhecida.reconhecida().orElseThrow().por());
         assertEquals("Inspeção agendada", reconhecida.reconhecida().orElseThrow().observacao());
         assertTrue(eventos.contains(new NotificacaoReconhecida(reconhecida)));
         assertTrue(consultar.abertas(JOAO_LEITE).isEmpty());
@@ -139,17 +148,41 @@ class NotificacoesTest {
     void reconhecerDuasVezes() {
         gravar(PZ_01, Severidade.ALERTA);
         var id = notificar.executar(JOAO_LEITE).getFirst().notificacao().id();
-        reconhecer.executar(id, "Eng. Ana", null);
+        reconhecer.executar(id, null);
+        var bruno = reconhecerComo(AcessoDeTeste.conectado("bruno", JOAO_LEITE, Perfil.ENGENHEIRO));
 
-        var falha = assertThrows(IllegalStateException.class, () -> reconhecer.executar(id, "Téc. Bruno", null));
+        var falha = assertThrows(IllegalStateException.class, () -> bruno.executar(id, null));
 
-        assertTrue(falha.getMessage().contains("Eng. Ana"), falha.getMessage());
+        assertTrue(falha.getMessage().contains("ana"), falha.getMessage());
     }
 
     @Test
-    void reconhecerExigeResponsavelENotificacaoExistente() {
-        assertThrows(IllegalArgumentException.class, () -> reconhecer.executar(99, "Eng. Ana", null));
-        assertThrows(IllegalArgumentException.class, () -> reconhecer.executar(1, " ", null));
+    void reconhecerExigeNotificacaoExistente() {
+        assertThrows(IllegalArgumentException.class, () -> reconhecer.executar(99, null));
+    }
+
+    @Test
+    void reconhecerExigeEngenheiroDaBarragem() {
+        gravar(PZ_01, Severidade.ALERTA);
+        var id = notificar.executar(JOAO_LEITE).getFirst().notificacao().id();
+
+        for (var controle : List.of(AcessoDeTeste.semNinguem(),
+                AcessoDeTeste.conectado("tecnico", JOAO_LEITE, Perfil.TECNICO_CAMPO),
+                AcessoDeTeste.conectado("eng.outra", OUTRA, Perfil.ENGENHEIRO))) {
+            assertThrows(AcessoNegadoException.class, () -> reconhecerComo(controle).executar(id, null));
+        }
+        // o técnico sem permissão não descobre se a notificação existe
+        assertThrows(AcessoNegadoException.class, () -> reconhecerComo(
+                AcessoDeTeste.conectado("tecnico", JOAO_LEITE, Perfil.TECNICO_CAMPO)).executar(99, null));
+        assertEquals(1, consultar.abertas(JOAO_LEITE).size());
+    }
+
+    @Test
+    void consultaSoNaBarragemDoUsuario() {
+        assertThrows(AcessoNegadoException.class, () -> consultar.abertas(OUTRA));
+        assertThrows(NullPointerException.class, () -> consultar.abertas(null));
+        assertThrows(AcessoNegadoException.class,
+                () -> new ConsultarNotificacoes(repositorio, AcessoDeTeste.semNinguem()).abertas(JOAO_LEITE));
     }
 
     @Test
@@ -174,6 +207,6 @@ class NotificacoesTest {
         notificar.executar(JOAO_LEITE);
 
         assertEquals(List.of(Severidade.CRITICO, Severidade.AVISO),
-                consultar.abertas(null).stream().map(Notificacao::severidade).toList());
+                consultar.abertas(JOAO_LEITE).stream().map(Notificacao::severidade).toList());
     }
 }

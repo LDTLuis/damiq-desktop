@@ -12,9 +12,12 @@ import br.com.damiq.desktop.aplicacao.motor.MedicaoProcessada;
 import br.com.damiq.desktop.aplicacao.motor.MotorCalculo;
 import br.com.damiq.desktop.aplicacao.motor.Rejeicao;
 import br.com.damiq.desktop.aplicacao.motor.ResultadoLote;
+import br.com.damiq.desktop.aplicacao.usuario.AcessoNegadoException;
+import br.com.damiq.desktop.aplicacao.usuario.ControleAcesso;
 import br.com.damiq.desktop.dominio.Validacao;
 import br.com.damiq.desktop.dominio.alerta.Alerta;
 import br.com.damiq.desktop.dominio.barragem.BarragemId;
+import br.com.damiq.desktop.dominio.usuario.Permissao;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -29,6 +32,8 @@ import org.slf4j.LoggerFactory;
  * <p>Reimportar leituras já gravadas não as duplica: elas são contadas em
  * {@link ResultadoProcessamento#jaRegistradas()}, e os episódios de alerta formados só por elas, assim como as
  * lacunas encerradas por elas, não são gravados de novo.
+ *
+ * <p>Exige {@link Permissao#REGISTRAR_LEITURAS} na barragem do usuário conectado (RF-01).
  */
 public final class ProcessarMedicoes {
 
@@ -41,6 +46,7 @@ public final class ProcessarMedicoes {
     private final MotorCalculo motor;
     private final PublicadorEventos eventos;
     private final Clock relogio;
+    private final ControleAcesso controle;
     private final int historicoPorInstrumento;
 
     /**
@@ -56,6 +62,7 @@ public final class ProcessarMedicoes {
             MotorCalculo motor,
             PublicadorEventos eventos,
             Clock relogio,
+            ControleAcesso controle,
             int historicoPorInstrumento) {
         this.barragens = Validacao.obrigatorio(barragens, "repositório de barragens");
         this.configuracoes = Validacao.obrigatorio(configuracoes, "repositório de configurações");
@@ -64,6 +71,7 @@ public final class ProcessarMedicoes {
         this.motor = Validacao.obrigatorio(motor, "motor de cálculo");
         this.eventos = Validacao.obrigatorio(eventos, "publicador de eventos");
         this.relogio = Validacao.obrigatorio(relogio, "relógio");
+        this.controle = Validacao.obrigatorio(controle, "controle de acesso");
         if (historicoPorInstrumento < 1) {
             throw new IllegalArgumentException("histórico por instrumento deve ser positivo: " + historicoPorInstrumento);
         }
@@ -72,12 +80,14 @@ public final class ProcessarMedicoes {
 
     /**
      * @param arquivo nome do arquivo importado; {@code null} na digitação
+     * @throws AcessoNegadoException se o usuário conectado não puder registrar leituras nessa barragem
      * @throws BarragemNaoCadastradaException se a barragem não estiver cadastrada
      * @throws ConfiguracaoAusenteException se a barragem não tiver configuração vigente
      * @throws FalhaMotorException se o motor falhar ou recusar o lote inteiro; nada é gravado
      */
     public ResultadoProcessamento executar(
             BarragemId barragem, List<LeituraInformada> leituras, OrigemLeituras origem, String arquivo) {
+        controle.exigir(Permissao.REGISTRAR_LEITURAS, Validacao.obrigatorio(barragem, "barragem"));
         Validacao.obrigatorio(leituras, "leituras");
         Validacao.obrigatorio(origem, "origem das leituras");
         if (leituras.isEmpty()) {

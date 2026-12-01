@@ -48,8 +48,9 @@ class ImportarMedicoesIntegracaoTest {
                 OrigemConfiguracao.ARQUIVO, Instant.now());
         var processar = new ProcessarMedicoes(barragens, configuracoes, new RepositorioMedicoesJdbc(banco),
                 new RepositorioProcessamentosJdbc(banco, AutoriaDeTeste.SISTEMA), motor, evento -> {},
-                Clock.fixed(Instant.parse("2026-09-30T02:00:00Z"), ZoneOffset.UTC), 48);
-        var importar = new ImportarMedicoes(new LeitorArquivoLeiturasPadrao(), processar);
+                Clock.fixed(Instant.parse("2026-09-30T02:00:00Z"), ZoneOffset.UTC), LiberadoParaTeste.como("tecnico", JOAO_LEITE), 48);
+        var importar = new ImportarMedicoes(new LeitorArquivoLeiturasPadrao(), processar,
+                LiberadoParaTeste.como("tecnico", JOAO_LEITE));
 
         var csv = Files.writeString(diretorio.resolve("campo-setembro.csv"), """
                 Instrumento;Tipo;Data/Hora;Valor;Unidade;Observação

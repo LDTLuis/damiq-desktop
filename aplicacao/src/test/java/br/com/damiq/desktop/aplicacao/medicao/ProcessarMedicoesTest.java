@@ -21,6 +21,9 @@ import br.com.damiq.desktop.aplicacao.motor.MedicaoProcessada;
 import br.com.damiq.desktop.aplicacao.motor.MotorCalculo;
 import br.com.damiq.desktop.aplicacao.motor.Rejeicao;
 import br.com.damiq.desktop.aplicacao.motor.ResultadoLote;
+import br.com.damiq.desktop.aplicacao.usuario.AcessoDeTeste;
+import br.com.damiq.desktop.aplicacao.usuario.AcessoNegadoException;
+import br.com.damiq.desktop.aplicacao.usuario.ControleAcesso;
 import br.com.damiq.desktop.dominio.alerta.Alerta;
 import br.com.damiq.desktop.dominio.alerta.CategoriaAlerta;
 import br.com.damiq.desktop.dominio.alerta.NivelResposta;
@@ -34,6 +37,7 @@ import br.com.damiq.desktop.dominio.instrumento.CodigoInstrumento;
 import br.com.damiq.desktop.dominio.medicao.Lacuna;
 import br.com.damiq.desktop.dominio.medicao.Medicao;
 import br.com.damiq.desktop.dominio.medicao.TipoMedicao;
+import br.com.damiq.desktop.dominio.usuario.Perfil;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -62,6 +66,7 @@ class ProcessarMedicoesTest {
     private static final CodigoInstrumento PZ_01 = new CodigoInstrumento("PZ-01");
     private static final VersaoConfiguracao V21 = new VersaoConfiguracao("21");
     private static final Configuracao CONFIGURACAO = new Configuracao(V21, "{\"versao\": 21}");
+    private static final ControleAcesso TECNICO = AcessoDeTeste.conectado("tecnico", JOAO_LEITE, Perfil.TECNICO_CAMPO);
     private static final Instant AGORA = Instant.parse("2026-09-30T02:00:00Z");
     private static final OffsetDateTime T08 = OffsetDateTime.parse("2026-09-29T08:00:00-03:00");
     private static final OffsetDateTime T12 = OffsetDateTime.parse("2026-09-29T12:00:00-03:00");
@@ -129,7 +134,7 @@ class ProcessarMedicoesTest {
         when(motor.processarLote(any())).thenReturn(resultado(V21));
         when(processamentos.registrar(any())).thenReturn(7L);
         processar = new ProcessarMedicoes(barragens, configuracoes, medicoes, processamentos, motor, eventos::add,
-                Clock.fixed(AGORA, ZoneOffset.UTC), 48);
+                Clock.fixed(AGORA, ZoneOffset.UTC), TECNICO, 48);
     }
 
     private final List<Object> eventos = new ArrayList<>();
@@ -147,7 +152,7 @@ class ProcessarMedicoesTest {
                 evento -> {
                     throw new IllegalStateException("ouvinte com defeito");
                 },
-                Clock.fixed(AGORA, ZoneOffset.UTC), 48);
+                Clock.fixed(AGORA, ZoneOffset.UTC), TECNICO, 48);
 
         var resultado = comOuvinteComDefeito.executar(JOAO_LEITE, LEITURAS, OrigemLeituras.DIGITACAO, null);
 
@@ -231,9 +236,27 @@ class ProcessarMedicoesTest {
     @Test
     void barragemNaoCadastrada() {
         var outra = new BarragemId("outra");
+        var tecnicoDaOutra = new ProcessarMedicoes(barragens, configuracoes, medicoes, processamentos, motor,
+                eventos::add, Clock.fixed(AGORA, ZoneOffset.UTC),
+                AcessoDeTeste.conectado("tecnico", outra, Perfil.TECNICO_CAMPO), 48);
 
         assertThrows(BarragemNaoCadastradaException.class,
-                () -> processar.executar(outra, LEITURAS, OrigemLeituras.DIGITACAO, null));
+                () -> tecnicoDaOutra.executar(outra, LEITURAS, OrigemLeituras.DIGITACAO, null));
+        verifyNoInteractions(motor, processamentos);
+    }
+
+    @Test
+    void exigeQuemPossaRegistrarLeiturasNaBarragem() {
+        var outra = new BarragemId("outra");
+        for (var controle : List.of(AcessoDeTeste.semNinguem(),
+                AcessoDeTeste.conectado("admin", JOAO_LEITE, Perfil.ADMINISTRADOR),
+                AcessoDeTeste.conectado("tecnico", outra, Perfil.TECNICO_CAMPO))) {
+            var semAcesso = new ProcessarMedicoes(barragens, configuracoes, medicoes, processamentos, motor,
+                    eventos::add, Clock.fixed(AGORA, ZoneOffset.UTC), controle, 48);
+
+            assertThrows(AcessoNegadoException.class,
+                    () -> semAcesso.executar(JOAO_LEITE, LEITURAS, OrigemLeituras.DIGITACAO, null));
+        }
         verifyNoInteractions(motor, processamentos);
     }
 
@@ -265,7 +288,7 @@ class ProcessarMedicoesTest {
     @Test
     void historicoPorInstrumentoDeveSerPositivo() {
         assertThrows(IllegalArgumentException.class, () -> new ProcessarMedicoes(barragens, configuracoes, medicoes,
-                processamentos, motor, evento -> {}, Clock.systemUTC(), 0));
+                processamentos, motor, evento -> {}, Clock.systemUTC(), TECNICO, 0));
         verify(medicoes, never()).ultimas(any(), anyInt());
     }
 }

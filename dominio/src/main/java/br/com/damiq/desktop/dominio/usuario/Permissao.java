@@ -14,5 +14,7 @@ public enum Permissao {
     /** Desbloquear usuários da barragem bloqueados por tentativas de acesso malsucedidas. */
     DESBLOQUEAR_USUARIOS,
     /** Apagar os dados de teste (UC-14). */
-    APAGAR_DADOS_TESTE
+    APAGAR_DADOS_TESTE,
+    /** Excluir (logicamente) a cópia da barragem neste aparelho; o cadastro em si é feito na Central. */
+    EXCLUIR_BARRAGEM
 }

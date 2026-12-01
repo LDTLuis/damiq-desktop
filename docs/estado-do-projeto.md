@@ -1,6 +1,6 @@
 # DAMIQ Desktop — estado do projeto e guia para continuar
 
-Registro de 01/10/2026, atualizado depois do RF-01 (autenticação e perfis). Ponto de partida para continuar o desenvolvimento do back do
+Registro de 01/10/2026, atualizado depois do RF-01 (autenticação e perfis) e do controle de acesso nos casos de uso. Ponto de partida para continuar o desenvolvimento do back do
 Desktop em outra conversa: o que existe, as decisões tomadas, como trabalhar e o que falta.
 
 > **Para iniciar uma nova conversa:** peça para ler este arquivo e o
@@ -78,6 +78,7 @@ Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; con
 | Barragens | `SincronizarBarragens` (cópia do cadastro da Central), `ConsultarBarragens`; catálogo padrão + grupos por barragem | #10 |
 | Contatos do PAE | `contatos` no cadastro da Central (papel, meios na ordem de preferência, nível de acionamento, substituto); `ConsultarAcionamento`: quem acionar, em que ordem, para uma notificação ou nível, com pendências do cadastro | #12 |
 | Usuários e acesso | `SincronizarUsuarios` (cópia dos usuários da Central), `Entrar` (senha conferida no aparelho com bcrypt; bloqueio após 5 tentativas), `Sessao` (usuário conectado: fornece a barragem e assina as alterações), `TrocarSenha` (obrigatória com `trocar_senha`), `DesbloquearUsuario`, `ControleAcesso` (perfil × `Permissao`, barragem do usuário) | RF-01 |
+| Controle de acesso nos casos de uso | `ProcessarMedicoes` e `ImportarMedicoes` (registrar leituras), `ReconhecerNotificacao` (quem reconhece vem da sessão), `ConsultarNotificacoes`, `ConsultarAcionamento` e `ConsultarBarragens` (só a barragem do usuário; `doUsuario()` substitui a lista), `ExcluirBarragem` (nova permissão `EXCLUIR_BARRAGEM`, administrador) e `LimparDadosTeste` (administrador) | RF-01 |
 
 Eventos (Spring Events, síncronos): `MedicoesProcessadas` → `OuvinteNotificacoes` → `NotificarAlertas` →
 `NotificacaoEmitida` (`NOVA`/`ESCALADA`/`REPETIDA`); `NotificacaoReconhecida`. A interface vai ouvir os de
@@ -167,7 +168,7 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 
 | Requisito | Situação |
 |---|---|
-| RF-01 Autenticação e perfis | **Back pronto**: cópia dos usuários da Central, entrada com bcrypt, bloqueio, troca de senha, sessão na barragem do usuário, permissões por perfil. Falta a tela e aplicar o `ControleAcesso` nos casos de uso já existentes |
+| RF-01 Autenticação e perfis | **Back pronto**: cópia dos usuários da Central, entrada com bcrypt, bloqueio, troca de senha, sessão na barragem do usuário, permissões por perfil, conferidas em todos os casos de uso chamados pela interface. Falta a tela |
 | RF-02 Barragens | **Cópia do cadastro da Central** pronta (#10), com contatos do PAE (#12). Faltam estruturas, ZAS, instrumentos detalhados |
 | RF-03 Medições | Processamento (#6) e importação CSV/XLSX (#7) prontos. Falta digitação (tela) e exclusão de medição |
 | RF-04 Cálculos | `processar_lote` integrado. Faltam `listar_calculos`/`calcular` (telas de cálculo) |
@@ -203,9 +204,10 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 - Versão do motor não é gravada no processamento (vir do `info` da inicialização).
 - Número da linha do arquivo importado não é gravado em `rejeicao`.
 - Excluir medição pela tela: decidir o efeito sobre alertas/notificações já gerados.
-- `ControleAcesso` ainda não é chamado pelos casos de uso anteriores ao RF-01 (importar, reconhecer notificação,
-  consultas, `LimparDadosTeste`, `ExcluirBarragem`); `ReconhecerNotificacao` ainda recebe o responsável como
-  texto em vez de vir da sessão.
+- `LimparDadosTeste` vale para o aparelho todo (todas as barragens de teste), não só para a barragem do
+  administrador conectado; se for preciso restringir, o repositório passa a receber a barragem.
+- Tarefas automáticas (inicialização, `NotificarAlertas` disparado pelo processamento) não passam pelo
+  `ControleAcesso`: rodam em nome do usuário conectado ou do "sistema".
 - Senha trocada no aparelho não vai para a Central (depende da sincronização).
 - Chave do usuário é o `login`; se a Central permitir renomear, o contrato precisa de um id estável.
 - Histórico das versões do cadastro de barragens não é guardado (só a cópia atual).
@@ -218,7 +220,5 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
    amarelo e vermelho), mensagem de notificação (PAE §11, p. 115) e registro de quem foi acionado, quando e se
    confirmou o recebimento. Usa `ConsultarAcionamento`.
 4. **Tabela de auditoria** (RF-12).
-5. **Controle de acesso nos casos de uso existentes** (RF-01): chamar o `ControleAcesso` em importar,
-   reconhecer (com o responsável vindo da sessão), consultas, `LimparDadosTeste` e `ExcluirBarragem`.
-6. **Sincronização com o servidor da Central** (decisão 12), quando a API existir.
-7. **Relatórios PDF** (RF-07) e **exportação** (RF-10).
+5. **Sincronização com o servidor da Central** (decisão 12), quando a API existir.
+6. **Relatórios PDF** (RF-07) e **exportação** (RF-10).
