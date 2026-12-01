@@ -3,10 +3,27 @@ package br.com.damiq.desktop.inicializacao;
 import br.com.damiq.desktop.aplicacao.barragem.ConsultarBarragens;
 import br.com.damiq.desktop.aplicacao.barragem.ExcluirBarragem;
 import br.com.damiq.desktop.aplicacao.barragem.FonteCadastroBarragens;
-import br.com.damiq.desktop.aplicacao.barragem.SincronizarBarragens;
-import br.com.damiq.desktop.infraestrutura.barragem.FonteCadastroBarragensArquivo;
 import br.com.damiq.desktop.aplicacao.barragem.RepositorioBarragens;
+import br.com.damiq.desktop.aplicacao.barragem.SincronizarBarragens;
+import br.com.damiq.desktop.aplicacao.configuracao.AtualizarConfiguracao;
+import br.com.damiq.desktop.aplicacao.configuracao.FonteConfiguracao;
+import br.com.damiq.desktop.aplicacao.configuracao.RepositorioConfiguracoes;
+import br.com.damiq.desktop.aplicacao.evento.PublicadorEventos;
+import br.com.damiq.desktop.aplicacao.importacao.ImportarMedicoes;
+import br.com.damiq.desktop.aplicacao.importacao.LeitorArquivoLeituras;
 import br.com.damiq.desktop.aplicacao.manutencao.LimparDadosTeste;
+import br.com.damiq.desktop.aplicacao.medicao.ProcessarMedicoes;
+import br.com.damiq.desktop.aplicacao.medicao.RepositorioMedicoes;
+import br.com.damiq.desktop.aplicacao.medicao.RepositorioProcessamentos;
+import br.com.damiq.desktop.aplicacao.monitoramento.ConsultarMonitoramento;
+import br.com.damiq.desktop.aplicacao.monitoramento.RepositorioMonitoramento;
+import br.com.damiq.desktop.aplicacao.motor.MotorCalculo;
+import br.com.damiq.desktop.aplicacao.motor.VerificarCompatibilidadeMotor;
+import br.com.damiq.desktop.aplicacao.notificacao.ConsultarAcionamento;
+import br.com.damiq.desktop.aplicacao.notificacao.ConsultarNotificacoes;
+import br.com.damiq.desktop.aplicacao.notificacao.NotificarAlertas;
+import br.com.damiq.desktop.aplicacao.notificacao.ReconhecerNotificacao;
+import br.com.damiq.desktop.aplicacao.notificacao.RepositorioNotificacoes;
 import br.com.damiq.desktop.aplicacao.usuario.CodificadorSenha;
 import br.com.damiq.desktop.aplicacao.usuario.ControleAcesso;
 import br.com.damiq.desktop.aplicacao.usuario.DesbloquearUsuario;
@@ -16,37 +33,23 @@ import br.com.damiq.desktop.aplicacao.usuario.RepositorioUsuarios;
 import br.com.damiq.desktop.aplicacao.usuario.Sessao;
 import br.com.damiq.desktop.aplicacao.usuario.SincronizarUsuarios;
 import br.com.damiq.desktop.aplicacao.usuario.TrocarSenha;
-import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioUsuariosJdbc;
-import br.com.damiq.desktop.infraestrutura.usuario.CodificadorSenhaBcrypt;
-import br.com.damiq.desktop.infraestrutura.usuario.FonteCadastroUsuariosArquivo;
-import br.com.damiq.desktop.infraestrutura.persistencia.Autoria;
-import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioDadosTesteJdbc;
-import br.com.damiq.desktop.aplicacao.configuracao.AtualizarConfiguracao;
-import br.com.damiq.desktop.aplicacao.configuracao.FonteConfiguracao;
-import br.com.damiq.desktop.aplicacao.configuracao.RepositorioConfiguracoes;
-import br.com.damiq.desktop.aplicacao.evento.PublicadorEventos;
-import br.com.damiq.desktop.aplicacao.importacao.ImportarMedicoes;
-import br.com.damiq.desktop.aplicacao.importacao.LeitorArquivoLeituras;
-import br.com.damiq.desktop.aplicacao.medicao.ProcessarMedicoes;
-import br.com.damiq.desktop.aplicacao.medicao.RepositorioMedicoes;
-import br.com.damiq.desktop.aplicacao.medicao.RepositorioProcessamentos;
-import br.com.damiq.desktop.aplicacao.motor.MotorCalculo;
-import br.com.damiq.desktop.aplicacao.notificacao.ConsultarAcionamento;
-import br.com.damiq.desktop.aplicacao.notificacao.ConsultarNotificacoes;
-import br.com.damiq.desktop.aplicacao.notificacao.NotificarAlertas;
-import br.com.damiq.desktop.aplicacao.notificacao.ReconhecerNotificacao;
-import br.com.damiq.desktop.aplicacao.notificacao.RepositorioNotificacoes;
-import br.com.damiq.desktop.aplicacao.motor.VerificarCompatibilidadeMotor;
+import br.com.damiq.desktop.infraestrutura.barragem.FonteCadastroBarragensArquivo;
 import br.com.damiq.desktop.infraestrutura.configuracao.FonteConfiguracaoArquivo;
 import br.com.damiq.desktop.infraestrutura.importacao.LeitorArquivoLeiturasPadrao;
 import br.com.damiq.desktop.infraestrutura.motor.ConfiguracaoMotor;
 import br.com.damiq.desktop.infraestrutura.motor.MotorCalculoProcessBuilder;
+import br.com.damiq.desktop.infraestrutura.persistencia.Autoria;
 import br.com.damiq.desktop.infraestrutura.persistencia.BancoDados;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioBarragensJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioConfiguracoesJdbc;
+import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioDadosTesteJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioMedicoesJdbc;
+import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioMonitoramentoJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioNotificacoesJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioProcessamentosJdbc;
+import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioUsuariosJdbc;
+import br.com.damiq.desktop.infraestrutura.usuario.CodificadorSenhaBcrypt;
+import br.com.damiq.desktop.infraestrutura.usuario.FonteCadastroUsuariosArquivo;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -313,6 +316,21 @@ public class ConfiguracaoAplicacao {
             Clock relogio,
             ControleAcesso controleAcesso) {
         return new ReconhecerNotificacao(repositorioNotificacoes, publicadorEventos, relogio, controleAcesso);
+    }
+
+    @Bean
+    RepositorioMonitoramento repositorioMonitoramento(DataSource bancoDados) {
+        return new RepositorioMonitoramentoJdbc(bancoDados);
+    }
+
+    @Bean
+    ConsultarMonitoramento consultarMonitoramento(
+            RepositorioMonitoramento repositorioMonitoramento,
+            RepositorioMedicoes repositorioMedicoes,
+            RepositorioNotificacoes repositorioNotificacoes,
+            ControleAcesso controleAcesso) {
+        return new ConsultarMonitoramento(
+                repositorioMonitoramento, repositorioMedicoes, repositorioNotificacoes, controleAcesso);
     }
 
     @Bean
