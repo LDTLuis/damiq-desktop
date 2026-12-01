@@ -21,6 +21,8 @@ import br.com.damiq.desktop.dominio.alerta.Severidade;
 import br.com.damiq.desktop.dominio.barragem.BarragemId;
 import br.com.damiq.desktop.dominio.configuracao.VersaoConfiguracao;
 import br.com.damiq.desktop.dominio.usuario.Perfil;
+import br.com.damiq.desktop.dominio.usuario.Permissao;
+import br.com.damiq.desktop.dominio.usuario.PermissoesIndividuais;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -87,12 +89,12 @@ class ImportarMedicoesTest {
 
     @Test
     void confereOAcessoAntesDeLerOArquivo() {
-        var administrador = new ImportarMedicoes(leitor, processar,
-                AcessoDeTeste.conectado("admin", JOAO_LEITE, Perfil.ADMINISTRADOR));
+        var semPermissao = new ImportarMedicoes(leitor, processar, AcessoDeTeste.conectado(AcessoDeTeste.usuario(
+                "admin", JOAO_LEITE, Perfil.ADMINISTRADOR, PermissoesIndividuais.retirando(Permissao.REGISTRAR_LEITURAS))));
         var deOutraBarragem = new ImportarMedicoes(leitor, processar,
                 AcessoDeTeste.conectado("tecnico", new BarragemId("serra-mesa"), Perfil.TECNICO_CAMPO));
 
-        assertThrows(AcessoNegadoException.class, () -> administrador.executar(JOAO_LEITE, ARQUIVO));
+        assertThrows(AcessoNegadoException.class, () -> semPermissao.executar(JOAO_LEITE, ARQUIVO));
         assertThrows(AcessoNegadoException.class, () -> deOutraBarragem.executar(JOAO_LEITE, ARQUIVO));
         verifyNoInteractions(leitor, processar);
     }

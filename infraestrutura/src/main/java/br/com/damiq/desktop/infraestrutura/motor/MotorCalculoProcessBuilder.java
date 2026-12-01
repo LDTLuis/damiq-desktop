@@ -1,16 +1,21 @@
 package br.com.damiq.desktop.infraestrutura.motor;
 
+import br.com.damiq.desktop.aplicacao.motor.DescricaoCalculo;
+import br.com.damiq.desktop.aplicacao.motor.EntradasInvalidasException;
 import br.com.damiq.desktop.aplicacao.motor.FalhaMotorException;
 import br.com.damiq.desktop.aplicacao.motor.InfoMotor;
 import br.com.damiq.desktop.aplicacao.motor.LoteMedicoes;
 import br.com.damiq.desktop.aplicacao.motor.MensagemMotor;
 import br.com.damiq.desktop.aplicacao.motor.MotorCalculo;
+import br.com.damiq.desktop.aplicacao.motor.RequisicaoCalculo;
 import br.com.damiq.desktop.aplicacao.motor.RequisicaoRecusadaException;
+import br.com.damiq.desktop.aplicacao.motor.ResultadoCalculo;
 import br.com.damiq.desktop.aplicacao.motor.ResultadoLote;
 import br.com.damiq.desktop.aplicacao.motor.ValidacaoConfiguracao;
 import br.com.damiq.desktop.dominio.Validacao;
 import br.com.damiq.desktop.dominio.configuracao.Configuracao;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -98,6 +103,51 @@ public final class MotorCalculoProcessBuilder implements MotorCalculo {
         return TraducaoContrato.resultadoLote(chamarExigindoSucesso(requisicao));
     }
 
+    @Override
+    public List<DescricaoCalculo> listarCalculos() {
+        var requisicao = JSON.createObjectNode()
+                .put("versao_contrato", VERSAO_CONTRATO)
+                .put("operacao", "listar_calculos");
+        var chamada = executar("listar_calculos", requisicao.toString());
+        if (!chamada.resposta().ok()) {
+            throw new RequisicaoRecusadaException("listar_calculos", TraducaoContrato.mensagens(chamada.resposta().erros()));
+        }
+        var calculos = chamada.arvore().path("calculos");
+        if (!calculos.isArray()) {
+            throw new FalhaMotorException("Resposta de listar_calculos sem a lista 'calculos'");
+        }
+        var catalogo = new ArrayList<DescricaoCalculo>();
+        calculos.forEach(c -> catalogo.add(ContratoCalculo.descricao(c)));
+        return catalogo;
+    }
+
+    @Override
+    public ResultadoCalculo calcular(RequisicaoCalculo pedido) {
+        var requisicao = JSON.createObjectNode()
+                .put("versao_contrato", VERSAO_CONTRATO)
+                .put("operacao", "calcular")
+                .put("calculo", pedido.calculo());
+        requisicao.set("entradas", ContratoCalculo.entradas(pedido.entradas()));
+        if (pedido.configuracao() != null) {
+            try {
+                requisicao.set("configuracao", JSON.readTree(pedido.configuracao().conteudoJson()));
+            } catch (JacksonException e) {
+                throw new FalhaMotorException("A configuração " + pedido.configuracao().versao()
+                        + " gravada não é um JSON válido: " + e.getOriginalMessage(), e);
+            }
+        }
+        if (pedido.diretorioGraficos() != null) {
+            requisicao.putObject("opcoes").putObject("graficos")
+                    .put("diretorio", pedido.diretorioGraficos().toAbsolutePath().toString())
+                    .put("formato", "png");
+        }
+        var chamada = executar("calcular", requisicao.toString());
+        if (!chamada.resposta().ok()) {
+            throw new EntradasInvalidasException(pedido.calculo(), TraducaoContrato.mensagens(chamada.resposta().erros()));
+        }
+        return ContratoCalculo.resultado(chamada.arvore());
+    }
+
     /** A resposta de uma operação que não pode ser recusada pelo motor (saída 1 vira exceção). */
     private RespostaMotor chamarExigindoSucesso(RequisicaoMotor requisicao) {
         var resposta = chamar(requisicao);
@@ -108,10 +158,16 @@ public final class MotorCalculoProcessBuilder implements MotorCalculo {
         return resposta;
     }
 
-    /** Executa a requisição e devolve a resposta de uma saída 0 ou 1; as demais viram {@link FalhaMotorException}. */
     private RespostaMotor chamar(RequisicaoMotor requisicao) {
-        var operacao = requisicao.operacao();
-        var execucao = executor.executar(JSON.writeValueAsString(requisicao));
+        return executar(requisicao.operacao(), JSON.writeValueAsString(requisicao)).resposta();
+    }
+
+    /** A resposta tipada e a árvore JSON, para ler os campos que a {@link RespostaMotor} não descreve. */
+    private record Chamada(RespostaMotor resposta, JsonNode arvore) {}
+
+    /** Executa a requisição e devolve a resposta de uma saída 0 ou 1; as demais viram {@link FalhaMotorException}. */
+    private Chamada executar(String operacao, String requisicaoJson) {
+        var execucao = executor.executar(requisicaoJson);
         var codigo = execucao.codigoSaida();
 
         if (codigo == 2) {
@@ -130,8 +186,10 @@ public final class MotorCalculoProcessBuilder implements MotorCalculo {
             throw new FalhaMotorException("O motor não escreveu resposta na operação " + operacao);
         }
         RespostaMotor resposta;
+        JsonNode arvore;
         try {
-            resposta = JSON.readValue(execucao.resposta(), RespostaMotor.class);
+            arvore = JSON.readTree(execucao.resposta());
+            resposta = JSON.treeToValue(arvore, RespostaMotor.class);
         } catch (JacksonException e) {
             throw new FalhaMotorException(
                     "Resposta ilegível do motor na operação " + operacao + ": " + e.getOriginalMessage(), e);
@@ -140,6 +198,6 @@ public final class MotorCalculoProcessBuilder implements MotorCalculo {
             throw new FalhaMotorException(
                     "Resposta inconsistente do motor: status " + resposta.status() + " com código de saída " + codigo);
         }
-        return resposta;
+        return new Chamada(resposta, arvore);
     }
 }

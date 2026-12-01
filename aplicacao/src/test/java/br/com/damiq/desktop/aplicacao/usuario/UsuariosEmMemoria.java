@@ -48,7 +48,8 @@ final class UsuariosEmMemoria implements RepositorioUsuarios {
         Usuario usuario() {
             var c = cadastro;
             return new Usuario(new UsuarioId(id), c.barragem(), c.login(), c.perfil(), c.nome(), c.email(), c.telefone(),
-                    c.cargo(), c.registroProfissional(), bloqueado, tentativas, trocarSenha, ultimoAcesso);
+                    c.cargo(), c.registroProfissional(), bloqueado, tentativas, trocarSenha, ultimoAcesso,
+                    c.permissoes());
         }
     }
 

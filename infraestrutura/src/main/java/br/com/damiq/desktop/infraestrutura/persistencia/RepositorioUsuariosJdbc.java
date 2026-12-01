@@ -7,6 +7,8 @@ import br.com.damiq.desktop.dominio.barragem.BarragemId;
 import br.com.damiq.desktop.dominio.usuario.CadastroUsuario;
 import br.com.damiq.desktop.dominio.usuario.Login;
 import br.com.damiq.desktop.dominio.usuario.Perfil;
+import br.com.damiq.desktop.dominio.usuario.Permissao;
+import br.com.damiq.desktop.dominio.usuario.PermissoesIndividuais;
 import br.com.damiq.desktop.dominio.usuario.SenhaHash;
 import br.com.damiq.desktop.dominio.usuario.Usuario;
 import br.com.damiq.desktop.dominio.usuario.UsuarioId;
@@ -16,9 +18,12 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import javax.sql.DataSource;
 
 /** {@link RepositorioUsuarios} na tabela {@code usuario}. O usuário 1, "sistema", nunca aparece. */
@@ -26,7 +31,8 @@ public final class RepositorioUsuariosJdbc implements RepositorioUsuarios {
 
     private static final String COLUNAS = """
             id, barragem_id, login, perfil, nome, email, telefone, cargo, registro_profissional, bloqueado,
-            tentativas_falhas, trocar_senha, ultimo_acesso, senha_hash""";
+            tentativas_falhas, trocar_senha, ultimo_acesso, senha_hash, permissoes_liberadas,
+            permissoes_retiradas""";
 
     private static final String ATIVO = "id <> 1 AND excluido_em IS NULL";
 
@@ -130,9 +136,10 @@ public final class RepositorioUsuariosJdbc implements RepositorioUsuarios {
                 // teste herdado da barragem, só no primeiro cadastro
                 try (var comando = conexao.prepareStatement("""
                         INSERT INTO usuario (barragem_id, login, versao_cadastro, senha_hash, perfil, nome, email,
-                            telefone, cargo, registro_profissional, bloqueado, trocar_senha, teste,
-                            criado_em, criado_por, atualizado_em, atualizado_por)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT teste FROM barragem WHERE id = ?), ?, ?, ?, ?)
+                            telefone, cargo, registro_profissional, bloqueado, trocar_senha, permissoes_liberadas,
+                            permissoes_retiradas, teste, criado_em, criado_por, atualizado_em, atualizado_por)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT teste FROM barragem WHERE id = ?),
+                            ?, ?, ?, ?)
                         """)) {
                     int i = preencherCadastro(comando, c);
                     comando.setString(i++, c.barragem().valor());
@@ -146,7 +153,8 @@ public final class RepositorioUsuariosJdbc implements RepositorioUsuarios {
                 try (var comando = conexao.prepareStatement("""
                         UPDATE usuario SET barragem_id = ?, login = ?, versao_cadastro = ?, senha_hash = ?, perfil = ?,
                             nome = ?, email = ?, telefone = ?, cargo = ?, registro_profissional = ?, bloqueado = ?,
-                            trocar_senha = ?, tentativas_falhas = 0, excluido_em = NULL, atualizado_em = ?,
+                            trocar_senha = ?, permissoes_liberadas = ?, permissoes_retiradas = ?,
+                            tentativas_falhas = 0, excluido_em = NULL, atualizado_em = ?,
                             atualizado_por = ?
                         WHERE id = ?
                         """)) {
@@ -161,7 +169,7 @@ public final class RepositorioUsuariosJdbc implements RepositorioUsuarios {
         });
     }
 
-    /** Preenche os parâmetros 1 a 12 (de barragem_id a trocar_senha); devolve o próximo. */
+    /** Preenche os parâmetros 1 a 14 (de barragem_id a permissoes_retiradas); devolve o próximo. */
     private static int preencherCadastro(PreparedStatement comando, CadastroUsuario c) throws SQLException {
         int i = 1;
         comando.setString(i++, c.barragem().valor());
@@ -176,6 +184,8 @@ public final class RepositorioUsuariosJdbc implements RepositorioUsuarios {
         comando.setString(i++, c.registroProfissional());
         comando.setInt(i++, c.bloqueado() ? 1 : 0);
         comando.setInt(i++, c.trocarSenha() ? 1 : 0);
+        comando.setString(i++, texto(c.permissoes().liberadas()));
+        comando.setString(i++, texto(c.permissoes().retiradas()));
         return i;
     }
 
@@ -262,6 +272,19 @@ public final class RepositorioUsuariosJdbc implements RepositorioUsuarios {
                 linha.getInt("bloqueado") == 1,
                 linha.getInt("tentativas_falhas"),
                 linha.getInt("trocar_senha") == 1,
-                ultimoAcesso != null ? Instant.parse(ultimoAcesso) : null);
+                ultimoAcesso != null ? Instant.parse(ultimoAcesso) : null,
+                new PermissoesIndividuais(permissoes(linha.getString("permissoes_liberadas")),
+                        permissoes(linha.getString("permissoes_retiradas"))));
+    }
+
+    private static String texto(Set<Permissao> permissoes) {
+        return permissoes.stream().map(Enum::name).sorted().collect(Collectors.joining(","));
+    }
+
+    private static Set<Permissao> permissoes(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return Set.of();
+        }
+        return Arrays.stream(texto.split(",")).map(Permissao::valueOf).collect(Collectors.toSet());
     }
 }

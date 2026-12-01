@@ -11,6 +11,8 @@ import br.com.damiq.desktop.dominio.barragem.BarragemId;
  * @param registroProfissional número do CREA; obrigatório para o perfil {@link Perfil#ENGENHEIRO}
  * @param bloqueado acesso suspenso pelo administrador
  * @param trocarSenha o usuário deve trocar a senha no próximo acesso (ex.: senha provisória)
+ * @param permissoes permissões que o administrador deu a mais (só as {@linkplain Permissao#liberavel()
+ *     liberáveis}, ex.: {@link Permissao#EXECUTAR_CALCULOS} para um técnico) ou retirou do padrão do perfil
  */
 public record CadastroUsuario(
         Login login,
@@ -24,7 +26,8 @@ public record CadastroUsuario(
         String registroProfissional,
         SenhaHash senhaHash,
         boolean bloqueado,
-        boolean trocarSenha) {
+        boolean trocarSenha,
+        PermissoesIndividuais permissoes) {
 
     public CadastroUsuario {
         Validacao.obrigatorio(login, "login");
@@ -37,5 +40,14 @@ public record CadastroUsuario(
         cargo = Usuario.opcional(cargo);
         registroProfissional = Usuario.registroProfissional(registroProfissional, perfil, login);
         Validacao.obrigatorio(senhaHash, "hash da senha do usuário " + login);
+        permissoes = (permissoes == null ? PermissoesIndividuais.NENHUMA : permissoes).validadas(perfil, login);
+    }
+
+    /** Cadastro só com as permissões do perfil. */
+    public CadastroUsuario(Login login, VersaoUsuario versao, BarragemId barragem, Perfil perfil, String nome,
+            String email, String telefone, String cargo, String registroProfissional, SenhaHash senhaHash,
+            boolean bloqueado, boolean trocarSenha) {
+        this(login, versao, barragem, perfil, nome, email, telefone, cargo, registroProfissional, senhaHash,
+                bloqueado, trocarSenha, PermissoesIndividuais.NENHUMA);
     }
 }

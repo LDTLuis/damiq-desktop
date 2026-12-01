@@ -5,15 +5,16 @@ import java.util.Set;
 
 /**
  * Perfil de acesso do usuário (RF-01), definido pelo administrador na Central. Cada perfil tem um conjunto fixo
- * de permissões, conforme os atores dos casos de uso.
+ * de permissões padrão; no cadastro de cada usuário, a Central pode retirar alguma delas ou liberar uma
+ * {@linkplain Permissao#liberavel() liberável} ({@link PermissoesIndividuais}).
  */
 public enum Perfil {
-    /** Gestão dos usuários e da instalação: desbloqueio, dados de teste, exclusão da barragem, cópia de segurança. */
-    ADMINISTRADOR(EnumSet.of(Permissao.CONSULTAR_DADOS, Permissao.DESBLOQUEAR_USUARIOS, Permissao.APAGAR_DADOS_TESTE,
-            Permissao.EXCLUIR_BARRAGEM)),
-    /** Responsável técnico: acompanha e reconhece alertas; assina laudos (exige registro profissional). */
+    /** Gestão da barragem no Desktop: tem todas as permissões (a Central pode retirar alguma de um usuário). */
+    ADMINISTRADOR(EnumSet.allOf(Permissao.class)),
+    /** Responsável técnico: acompanha e reconhece alertas, executa cálculos; assina laudos (exige CREA). */
     ENGENHEIRO(EnumSet.of(
-            Permissao.CONSULTAR_DADOS, Permissao.REGISTRAR_LEITURAS, Permissao.RECONHECER_NOTIFICACOES)),
+            Permissao.CONSULTAR_DADOS, Permissao.REGISTRAR_LEITURAS, Permissao.RECONHECER_NOTIFICACOES,
+            Permissao.EXECUTAR_CALCULOS)),
     /** Faz as leituras em campo e as registra no sistema. */
     TECNICO_CAMPO(EnumSet.of(Permissao.CONSULTAR_DADOS, Permissao.REGISTRAR_LEITURAS));
 

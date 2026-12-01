@@ -8,7 +8,8 @@ public interface RepositorioDadosTeste {
 
     /**
      * Apaga, numa única transação, os dados de teste gerados neste aparelho para a barragem: processamentos,
-     * leituras, rejeições, lacunas, alertas e notificações. Cadastro, configuração e usuários ficam.
+     * leituras, rejeições, lacunas, alertas, notificações e cálculos de engenharia. Cadastro, configuração e
+     * usuários ficam.
      *
      * @return quantos registros foram apagados em cada tabela, na ordem em que foram apagados
      */

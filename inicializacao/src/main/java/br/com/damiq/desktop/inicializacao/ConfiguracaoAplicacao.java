@@ -5,6 +5,10 @@ import br.com.damiq.desktop.aplicacao.barragem.ExcluirBarragem;
 import br.com.damiq.desktop.aplicacao.barragem.FonteCadastroBarragens;
 import br.com.damiq.desktop.aplicacao.barragem.RepositorioBarragens;
 import br.com.damiq.desktop.aplicacao.barragem.SincronizarBarragens;
+import br.com.damiq.desktop.aplicacao.calculo.ConsultarCalculos;
+import br.com.damiq.desktop.aplicacao.calculo.ConsultarCatalogoCalculos;
+import br.com.damiq.desktop.aplicacao.calculo.ExecutarCalculo;
+import br.com.damiq.desktop.aplicacao.calculo.RepositorioCalculos;
 import br.com.damiq.desktop.aplicacao.configuracao.AtualizarConfiguracao;
 import br.com.damiq.desktop.aplicacao.configuracao.FonteConfiguracao;
 import br.com.damiq.desktop.aplicacao.configuracao.RepositorioConfiguracoes;
@@ -41,6 +45,7 @@ import br.com.damiq.desktop.infraestrutura.motor.MotorCalculoProcessBuilder;
 import br.com.damiq.desktop.infraestrutura.persistencia.Autoria;
 import br.com.damiq.desktop.infraestrutura.persistencia.BancoDados;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioBarragensJdbc;
+import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioCalculosJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioConfiguracoesJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioDadosTesteJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioMedicoesJdbc;
@@ -331,6 +336,34 @@ public class ConfiguracaoAplicacao {
             ControleAcesso controleAcesso) {
         return new ConsultarMonitoramento(
                 repositorioMonitoramento, repositorioMedicoes, repositorioNotificacoes, controleAcesso);
+    }
+
+    @Bean
+    RepositorioCalculos repositorioCalculos(DataSource bancoDados, Autoria autoria) {
+        return new RepositorioCalculosJdbc(bancoDados, autoria);
+    }
+
+    @Bean
+    ConsultarCatalogoCalculos consultarCatalogoCalculos(MotorCalculo motorCalculo, ControleAcesso controleAcesso) {
+        return new ConsultarCatalogoCalculos(motorCalculo, controleAcesso);
+    }
+
+    @Bean
+    ExecutarCalculo executarCalculo(
+            MotorCalculo motorCalculo,
+            RepositorioBarragens repositorioBarragens,
+            RepositorioConfiguracoes repositorioConfiguracoes,
+            RepositorioCalculos repositorioCalculos,
+            ControleAcesso controleAcesso,
+            Clock relogio,
+            Environment ambiente) {
+        return new ExecutarCalculo(motorCalculo, repositorioBarragens, repositorioConfiguracoes, repositorioCalculos,
+                controleAcesso, diretorioDados(ambiente).resolve("graficos").resolve("calculos"), relogio);
+    }
+
+    @Bean
+    ConsultarCalculos consultarCalculos(RepositorioCalculos repositorioCalculos, ControleAcesso controleAcesso) {
+        return new ConsultarCalculos(repositorioCalculos, controleAcesso);
     }
 
     @Bean

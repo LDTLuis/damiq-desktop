@@ -11,6 +11,8 @@ import java.util.Optional;
  *
  * @param tentativasFalhas tentativas de acesso malsucedidas seguidas; zera no acesso bem-sucedido
  * @param ultimoAcesso último acesso bem-sucedido neste aparelho; nulo se nunca entrou
+ * @param permissoes permissões liberadas e retiradas para este usuário no cadastro da Central, em relação ao
+ *     perfil
  */
 public record Usuario(
         UsuarioId id,
@@ -25,7 +27,8 @@ public record Usuario(
         boolean bloqueado,
         int tentativasFalhas,
         boolean trocarSenha,
-        Instant ultimoAcesso) {
+        Instant ultimoAcesso,
+        PermissoesIndividuais permissoes) {
 
     public Usuario {
         Validacao.obrigatorio(id, "identificador do usuário");
@@ -37,13 +40,23 @@ public record Usuario(
         telefone = opcional(telefone);
         cargo = opcional(cargo);
         registroProfissional = registroProfissional(registroProfissional, perfil, login);
+        permissoes = (permissoes == null ? PermissoesIndividuais.NENHUMA : permissoes).validadas(perfil, login);
         if (tentativasFalhas < 0) {
             throw new IllegalArgumentException("tentativas malsucedidas não pode ser negativo: " + tentativasFalhas);
         }
     }
 
+    /** Usuário só com as permissões do perfil. */
+    public Usuario(UsuarioId id, BarragemId barragem, Login login, Perfil perfil, String nome, String email,
+            String telefone, String cargo, String registroProfissional, boolean bloqueado, int tentativasFalhas,
+            boolean trocarSenha, Instant ultimoAcesso) {
+        this(id, barragem, login, perfil, nome, email, telefone, cargo, registroProfissional, bloqueado,
+                tentativasFalhas, trocarSenha, ultimoAcesso, PermissoesIndividuais.NENHUMA);
+    }
+
+    /** O perfil tem a permissão (e ela não foi retirada deste usuário), ou ela foi liberada para ele. */
     public boolean permite(Permissao permissao) {
-        return perfil.permite(permissao);
+        return permissoes.permite(perfil, permissao);
     }
 
     public Optional<Instant> ultimoAcessoOpcional() {
