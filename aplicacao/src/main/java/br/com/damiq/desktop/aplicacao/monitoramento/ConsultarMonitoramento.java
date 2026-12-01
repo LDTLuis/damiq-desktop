@@ -1,5 +1,6 @@
 package br.com.damiq.desktop.aplicacao.monitoramento;
 
+import br.com.damiq.desktop.aplicacao.emergencia.RepositorioEmergencias;
 import br.com.damiq.desktop.aplicacao.medicao.RepositorioMedicoes;
 import br.com.damiq.desktop.aplicacao.notificacao.Notificacao;
 import br.com.damiq.desktop.aplicacao.notificacao.RepositorioNotificacoes;
@@ -27,22 +28,25 @@ public final class ConsultarMonitoramento {
     private final RepositorioMonitoramento monitoramento;
     private final RepositorioMedicoes medicoes;
     private final RepositorioNotificacoes notificacoes;
+    private final RepositorioEmergencias emergencias;
     private final ControleAcesso controle;
 
     public ConsultarMonitoramento(
             RepositorioMonitoramento monitoramento,
             RepositorioMedicoes medicoes,
             RepositorioNotificacoes notificacoes,
+            RepositorioEmergencias emergencias,
             ControleAcesso controle) {
         this.monitoramento = Validacao.obrigatorio(monitoramento, "repositório de monitoramento");
         this.medicoes = Validacao.obrigatorio(medicoes, "repositório de medições");
         this.notificacoes = Validacao.obrigatorio(notificacoes, "repositório de notificações");
+        this.emergencias = Validacao.obrigatorio(emergencias, "repositório de emergências");
         this.controle = Validacao.obrigatorio(controle, "controle de acesso");
     }
 
     /**
-     * Situação atual: último processamento, estado de cada instrumento (última leitura, alerta em andamento,
-     * notificação aberta) e quantas notificações abertas há de cada severidade.
+     * Situação atual: último processamento, emergência do PAE em andamento, estado de cada instrumento (última
+     * leitura, alerta em andamento, notificação aberta) e quantas notificações abertas há de cada severidade.
      *
      * @throws AcessoNegadoException se o usuário conectado não puder consultar dados dessa barragem
      */
@@ -69,8 +73,8 @@ public final class ConsultarMonitoramento {
 
         var porSeveridade = new EnumMap<Severidade, Integer>(Severidade.class);
         abertas.forEach(n -> porSeveridade.merge(n.severidade(), 1, Integer::sum));
-        return new SituacaoBarragem(
-                barragem, monitoramento.ultimoProcessamento(barragem).orElse(null), instrumentos, porSeveridade);
+        return new SituacaoBarragem(barragem, monitoramento.ultimoProcessamento(barragem).orElse(null),
+                emergencias.aberta(barragem).orElse(null), instrumentos, porSeveridade);
     }
 
     /**

@@ -1,6 +1,6 @@
 # DAMIQ Desktop — estado do projeto e guia para continuar
 
-Registro de 01/10/2026, atualizado depois do RF-01 (autenticação e perfis) e do controle de acesso nos casos de uso. Ponto de partida para continuar o desenvolvimento do back do
+Registro de 01/10/2026, atualizado até a emergência do PAE (01/12/2026). Ponto de partida para continuar o desenvolvimento do back do
 Desktop em outra conversa: o que existe, as decisões tomadas, como trabalhar e o que falta.
 
 > **Para iniciar uma nova conversa:** peça para ler este arquivo e o
@@ -81,6 +81,7 @@ Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; con
 | Controle de acesso nos casos de uso | `ProcessarMedicoes` e `ImportarMedicoes` (registrar leituras), `ReconhecerNotificacao` (quem reconhece vem da sessão), `ConsultarNotificacoes`, `ConsultarAcionamento` e `ConsultarBarragens` (só a barragem do usuário; `doUsuario()` substitui a lista), `ExcluirBarragem` (nova permissão `EXCLUIR_BARRAGEM`, administrador) e `LimparDadosTeste` (administrador; só os dados de teste da barragem dele: processamentos, leituras, rejeições, lacunas, alertas e notificações) | RF-01 |
 | Monitoramento (dashboard) | `ConsultarMonitoramento`: `situacao` (último processamento; por instrumento a última leitura, o alerta em andamento — o que termina na última leitura — e a notificação aberta mais grave; notificações abertas por severidade), `serie` (leituras com as marcações do motor, lacunas e alertas de um instrumento num `Periodo`) e `alertas` (histórico do período, mais recentes primeiro); porta `RepositorioMonitoramento` | RF-05 |
 | Cálculos de engenharia | `ConsultarCatalogoCalculos` (catálogo do motor, guardado em memória), `ExecutarCalculo` (critérios da configuração vigente; grava todo cálculo bem-sucedido; gráfico na pasta `graficos/calculos/<barragem>/<uuid>`; entradas recusadas voltam com um erro por campo e nada é gravado), `ConsultarCalculos` (histórico, cálculo completo, `baixarGrafico`); `MotorCalculo.listarCalculos`/`calcular` com `ContratoCalculo`; permissão `EXECUTAR_CALCULOS` (padrão do engenheiro e do administrador, liberável para o técnico) | RF-04 |
+| Emergência do PAE | `GerirEmergencia` (`declarar`, `alterarNivel`, `encerrar`; emite os formulários do PAE cap. 11 com `DocumentosPae`, em nome de quem emitiu: mensagem de notificação a cada declaração ou mudança de nível, declarações de início e encerramento nos níveis 2 e 3), `RegistrarAcionamentos` (`acionar`, `confirmarRecebimento`), `ConsultarEmergencias` (`aberta`, `listar`, `buscar`, com quem acionar e pendências: contato não acionado, recebimento não confirmado, nova comunicação atrasada); permissões `GERIR_EMERGENCIA` (engenheiro, administrador) e `REGISTRAR_ACIONAMENTOS` (todos); a `situacao()` do dashboard mostra a emergência aberta | RF-06, RF-08 |
 
 Eventos (Spring Events, síncronos): `MedicoesProcessadas` → `OuvinteNotificacoes` → `NotificarAlertas` →
 `NotificacaoEmitida` (`NOVA`/`ESCALADA`/`REPETIDA`); `NotificacaoReconhecida`. A interface vai ouvir os de
@@ -101,6 +102,7 @@ Inicialização (`DamiqDesktop`): sobe o contexto (Flyway migra o banco) → `Si
 | V6 | `barragem_contato` (contatos do PAE; meios em JSON) |
 | V7 | `usuario`: barragem, login (único entre ativos), versão do cadastro, hash bcrypt, perfil, e-mail, telefone, cargo, CREA, bloqueio, tentativas, troca obrigatória, último acesso; regras entre colunas em gatilhos (a tabela não é recriada porque todas a referenciam) |
 | V8 | `usuario.permissoes_liberadas`; tabela `calculo` (entradas e resultado em JSON no formato do contrato, versão da configuração e do motor) |
+| V9 | `emergencia` (uma aberta por barragem), `emergencia_documento` (texto emitido), `emergencia_acionamento` (contato copiado do cadastro, meio, confirmação) |
 
 Convenções: datas em texto ISO-8601 **UTC** com milissegundos (`2026-09-29T14:00:00.000Z`) + coluna `fuso`
 quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores fixos em TEXT com CHECK.
@@ -157,6 +159,12 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 16. **Cálculos de engenharia**: todo cálculo bem-sucedido é gravado (auditoria e laudos); os critérios vêm da
     configuração vigente da barragem (sem ela, padrões do motor); o gráfico é gerado na execução, para ver e
     baixar, e de novo nos relatórios (RF-07).
+17. **Emergência do PAE**: `GERIR_EMERGENCIA` (declarar, mudar o nível, encerrar) é padrão do engenheiro e do
+    administrador; `REGISTRAR_ACIONAMENTOS` é padrão dos três perfis (quem liga pode ser o técnico em campo). Os
+    formulários saem **em nome de quem emitiu** (o usuário conectado), não do coordenador do cadastro. O verde
+    também é registrado como emergência, só com a mensagem de notificação; as declarações de início e de
+    encerramento são emitidas nos níveis 2 e 3. Uma emergência aberta por barragem. O Desktop não envia nada
+    sozinho: registra os acionamentos feitos por telefone, e-mail etc.
 
 ## 5. Como trabalhamos
 
@@ -184,9 +192,9 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 | RF-03 Medições | Processamento (#6) e importação CSV/XLSX (#7) prontos. Falta digitação (tela) e exclusão de medição |
 | RF-04 Cálculos | **Back pronto**: `processar_lote`, catálogo e execução dos 32 cálculos, com histórico por barragem e gráfico para baixar. Falta a tela |
 | RF-05 Monitoramento/histórico | **Consultas prontas**: situação atual da barragem, série de um instrumento por período e histórico de alertas. Falta a tela (dashboard, RF-09) |
-| RF-06 Alertas e notificações | Notificação no app (#8) e quem acionar por nível do PAE (#12) prontos. Falta o registro da emergência e dos acionamentos (com RF-08) e o envio automático (e-mail/SMS), se exigido |
+| RF-06 Alertas e notificações | **Back pronto**: notificação no app, quem acionar por nível do PAE, declaração da emergência com os formulários do PAE e registro dos acionamentos e confirmações. Falta a tela e o envio automático (e-mail/SMS), se exigido |
 | RF-07 Relatórios PDF | Não iniciado (OpenPDF; motor gera gráficos com `opcoes.graficos`) |
-| RF-08 Incidentes | Não iniciado |
+| RF-08 Incidentes | **Parcial**: emergências do PAE registradas do início ao encerramento, com documentos e acionamentos. Falta o relatório de encerramento (art. 32, com o RF-07) e incidentes fora do PAE, se houver |
 | RF-09 Dashboard | Não iniciado (UI) |
 | RF-10 Exportação CSV/XLSX | Não iniciado |
 | RF-11 Backup/restauração | Não iniciado |
@@ -226,9 +234,6 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 
 ## 8. Próximos passos sugeridos
 
-1. **Registro da emergência** (RF-06 + RF-08): declaração de início e encerramento (obrigatória nos níveis
-   amarelo e vermelho), mensagem de notificação (PAE §11, p. 115) e registro de quem foi acionado, quando e se
-   confirmou o recebimento. Usa `ConsultarAcionamento`.
-2. **Tabela de auditoria** (RF-12).
-3. **Sincronização com o servidor da Central** (decisão 12), quando a API existir.
-4. **Relatórios PDF** (RF-07) e **exportação** (RF-10).
+1. **Tabela de auditoria** (RF-12).
+2. **Sincronização com o servidor da Central** (decisão 12), quando a API existir.
+3. **Relatórios PDF** (RF-07, inclusive o relatório de encerramento de emergência) e **exportação** (RF-10).

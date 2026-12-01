@@ -8,6 +8,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import br.com.damiq.desktop.aplicacao.emergencia.Emergencia;
+import br.com.damiq.desktop.aplicacao.emergencia.RepositorioEmergencias;
 import br.com.damiq.desktop.aplicacao.medicao.OrigemLeituras;
 import br.com.damiq.desktop.aplicacao.medicao.RepositorioMedicoes;
 import br.com.damiq.desktop.aplicacao.notificacao.Notificacao;
@@ -21,6 +23,7 @@ import br.com.damiq.desktop.dominio.alerta.Severidade;
 import br.com.damiq.desktop.dominio.alerta.TipoAlerta;
 import br.com.damiq.desktop.dominio.barragem.BarragemId;
 import br.com.damiq.desktop.dominio.configuracao.VersaoConfiguracao;
+import br.com.damiq.desktop.dominio.emergencia.NivelEmergencia;
 import br.com.damiq.desktop.dominio.instrumento.CodigoInstrumento;
 import br.com.damiq.desktop.dominio.instrumento.Instrumento;
 import br.com.damiq.desktop.dominio.medicao.Medicao;
@@ -45,11 +48,12 @@ class ConsultarMonitoramentoTest {
     private final RepositorioMonitoramento monitoramento = mock(RepositorioMonitoramento.class);
     private final RepositorioMedicoes medicoes = mock(RepositorioMedicoes.class);
     private final RepositorioNotificacoes notificacoes = mock(RepositorioNotificacoes.class);
+    private final RepositorioEmergencias emergencias = mock(RepositorioEmergencias.class);
     private final ConsultarMonitoramento consultar =
             consultarComo(AcessoDeTeste.conectado("tecnico", JOAO_LEITE, Perfil.TECNICO_CAMPO));
 
     private ConsultarMonitoramento consultarComo(ControleAcesso controle) {
-        return new ConsultarMonitoramento(monitoramento, medicoes, notificacoes, controle);
+        return new ConsultarMonitoramento(monitoramento, medicoes, notificacoes, emergencias, controle);
     }
 
     private static Alerta alerta(CodigoInstrumento instrumento, Severidade severidade, boolean suspeita) {
@@ -75,10 +79,14 @@ class ConsultarMonitoramentoTest {
         var processamento = new UltimoProcessamento(Instant.parse("2026-09-30T02:00:00Z"), OrigemLeituras.IMPORTACAO,
                 "campo.csv", Severidade.ALERTA, Severidade.OK, 2);
         when(monitoramento.ultimoProcessamento(JOAO_LEITE)).thenReturn(Optional.of(processamento));
+        var emergencia = new Emergencia(3, JOAO_LEITE, NivelEmergencia.AMARELO, "PZ-01 acima do limite", null, 1L,
+                Instant.parse("2026-09-30T02:10:00Z"), "eng", null, null, null, null);
+        when(emergencias.aberta(JOAO_LEITE)).thenReturn(Optional.of(emergencia));
 
         var situacao = consultar.situacao(JOAO_LEITE);
 
         assertEquals(processamento, situacao.ultimoProcessamentoOpcional().orElseThrow());
+        assertEquals(emergencia, situacao.emergenciaAbertaOpcional().orElseThrow());
         // pelo código: NV-01 antes de PZ-01
         var nivel = situacao.instrumentos().get(0);
         assertEquals(new Instrumento(NV_01, TipoMedicao.NIVEL), nivel.instrumento());
@@ -101,6 +109,7 @@ class ConsultarMonitoramentoTest {
         var situacao = consultar.situacao(JOAO_LEITE);
 
         assertTrue(situacao.ultimoProcessamentoOpcional().isEmpty());
+        assertTrue(situacao.emergenciaAbertaOpcional().isEmpty());
         assertTrue(situacao.instrumentos().isEmpty());
         assertTrue(situacao.notificacoesAbertas().isEmpty());
         assertEquals(Severidade.OK, situacao.severidadeGeral());
@@ -148,7 +157,7 @@ class ConsultarMonitoramentoTest {
         assertThrows(AcessoNegadoException.class, () -> consultar.serie(outra, PZ_01, SETEMBRO));
         assertThrows(AcessoNegadoException.class, () -> consultar.alertas(outra, SETEMBRO));
         assertThrows(AcessoNegadoException.class, () -> semNinguem.situacao(JOAO_LEITE));
-        verifyNoInteractions(monitoramento, medicoes, notificacoes);
+        verifyNoInteractions(monitoramento, medicoes, notificacoes, emergencias);
     }
 
     @Test

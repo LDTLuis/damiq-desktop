@@ -63,6 +63,8 @@ responsável técnico.
 | `REGISTRAR_LEITURAS`: registrar e importar leituras | ✓ | ✓ | ✓ |
 | `RECONHECER_NOTIFICACOES` | ✓ | ✓ | |
 | `EXECUTAR_CALCULOS`: cálculos de engenharia | ✓ | ✓ | liberável |
+| `GERIR_EMERGENCIA`: declarar, mudar o nível e encerrar a emergência do PAE | ✓ | ✓ | |
+| `REGISTRAR_ACIONAMENTOS`: registrar contatos do PAE acionados e confirmações | ✓ | ✓ | ✓ |
 | `DESBLOQUEAR_USUARIOS` da barragem | ✓ | | |
 | `APAGAR_DADOS_TESTE` da barragem | ✓ | | |
 | `EXCLUIR_BARRAGEM` do aparelho | ✓ | | |
@@ -76,7 +78,7 @@ responsável técnico.
   que não é liberável, retirar uma que não é padrão do perfil, citar a mesma permissão nas duas listas ou usar um
   nome de permissão que não existe.
 
-Permissões novas (relatórios, emergência, cópia de segurança) entram com os casos de uso.
+Permissões novas (relatórios, cópia de segurança) entram com os casos de uso.
 
 ## Comportamento no Desktop
 
