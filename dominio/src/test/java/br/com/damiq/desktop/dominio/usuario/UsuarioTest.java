@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.com.damiq.desktop.dominio.barragem.BarragemId;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -70,6 +71,33 @@ class UsuarioTest {
         for (var perfil : Perfil.values()) {
             assertTrue(perfil.permite(Permissao.CONSULTAR_DADOS), perfil.name());
         }
+    }
+
+    @Test
+    void calcularEPadraoDoEngenheiroEPodeSerLiberado() {
+        assertTrue(Perfil.ENGENHEIRO.permite(Permissao.EXECUTAR_CALCULOS));
+        assertFalse(Perfil.TECNICO_CAMPO.permite(Permissao.EXECUTAR_CALCULOS));
+        assertFalse(Perfil.ADMINISTRADOR.permite(Permissao.EXECUTAR_CALCULOS));
+
+        var tecnico = new CadastroUsuario(ANA, new VersaoUsuario("1"), JOAO_LEITE, Perfil.TECNICO_CAMPO, "Ana Souza",
+                "ana@x.com", null, null, null, HASH, false, false, Set.of(Permissao.EXECUTAR_CALCULOS));
+        var usuario = new Usuario(new UsuarioId(2), JOAO_LEITE, ANA, Perfil.TECNICO_CAMPO, "Ana Souza", "ana@x.com",
+                null, null, null, false, 0, false, null, tecnico.permissoesLiberadas());
+
+        assertTrue(usuario.permite(Permissao.EXECUTAR_CALCULOS));
+        assertFalse(usuario.permite(Permissao.RECONHECER_NOTIFICACOES));
+        assertEquals(Set.of(), cadastro(Perfil.TECNICO_CAMPO, "ana@x.com", null).permissoesLiberadas());
+    }
+
+    @Test
+    void soAsPermissoesLiberaveisPodemSerLiberadas() {
+        var erro = assertThrows(IllegalArgumentException.class, () -> new CadastroUsuario(ANA, new VersaoUsuario("1"),
+                JOAO_LEITE, Perfil.TECNICO_CAMPO, "Ana Souza", "ana@x.com", null, null, null, HASH, false, false,
+                Set.of(Permissao.APAGAR_DADOS_TESTE)));
+
+        assertTrue(erro.getMessage().contains("APAGAR_DADOS_TESTE"), erro.getMessage());
+        assertTrue(Permissao.EXECUTAR_CALCULOS.liberavel());
+        assertFalse(Permissao.RECONHECER_NOTIFICACOES.liberavel());
     }
 
     @Test

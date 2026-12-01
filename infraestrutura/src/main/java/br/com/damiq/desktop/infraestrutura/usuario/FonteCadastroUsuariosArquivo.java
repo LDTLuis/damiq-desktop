@@ -8,6 +8,7 @@ import br.com.damiq.desktop.dominio.barragem.BarragemId;
 import br.com.damiq.desktop.dominio.usuario.CadastroUsuario;
 import br.com.damiq.desktop.dominio.usuario.Login;
 import br.com.damiq.desktop.dominio.usuario.Perfil;
+import br.com.damiq.desktop.dominio.usuario.Permissao;
 import br.com.damiq.desktop.dominio.usuario.SenhaHash;
 import br.com.damiq.desktop.dominio.usuario.VersaoUsuario;
 import java.io.IOException;
@@ -16,8 +17,10 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -85,10 +88,31 @@ public final class FonteCadastroUsuariosArquivo implements FonteCadastroUsuarios
                     texto(item, "registro_profissional"),
                     new SenhaHash(hash),
                     item.path("bloqueado").asBoolean(false),
-                    item.path("trocar_senha").asBoolean(false)));
+                    item.path("trocar_senha").asBoolean(false),
+                    permissoes(item.path("permissoes_liberadas"))));
         } catch (RuntimeException e) {
             return UsuarioPublicado.recusado(login.valor(), login, e.getMessage());
         }
+    }
+
+    /** Lista opcional de nomes de permissão (ex.: {@code ["EXECUTAR_CALCULOS"]}). */
+    private static Set<Permissao> permissoes(JsonNode lista) {
+        if (lista.isMissingNode() || lista.isNull()) {
+            return Set.of();
+        }
+        if (!lista.isArray()) {
+            throw new IllegalArgumentException("permissoes_liberadas deve ser uma lista");
+        }
+        var permissoes = EnumSet.noneOf(Permissao.class);
+        for (var item : lista) {
+            var nome = item.isString() ? item.asString() : null;
+            try {
+                permissoes.add(Permissao.valueOf(nome));
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("permissão desconhecida em permissoes_liberadas: " + item);
+            }
+        }
+        return permissoes;
     }
 
     private static String texto(JsonNode no, String campo) {

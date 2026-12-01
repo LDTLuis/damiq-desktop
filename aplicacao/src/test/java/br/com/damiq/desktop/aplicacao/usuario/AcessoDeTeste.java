@@ -3,8 +3,10 @@ package br.com.damiq.desktop.aplicacao.usuario;
 import br.com.damiq.desktop.dominio.barragem.BarragemId;
 import br.com.damiq.desktop.dominio.usuario.Login;
 import br.com.damiq.desktop.dominio.usuario.Perfil;
+import br.com.damiq.desktop.dominio.usuario.Permissao;
 import br.com.damiq.desktop.dominio.usuario.Usuario;
 import br.com.damiq.desktop.dominio.usuario.UsuarioId;
+import java.util.Set;
 
 /** Controle de acesso real com alguém conectado, para os testes dos casos de uso de outros pacotes. */
 public final class AcessoDeTeste {
@@ -15,6 +17,14 @@ public final class AcessoDeTeste {
         return new Usuario(new UsuarioId(Math.abs(login.hashCode() % 1000) + 2), barragem, new Login(login), perfil,
                 login, login + "@x.com", null, null, perfil.exigeRegistroProfissional() ? "CREA-GO 1/D" : null, false,
                 0, false, null);
+    }
+
+    /** Usuário com permissões liberadas além das do perfil. */
+    public static Usuario usuario(String login, BarragemId barragem, Perfil perfil, Set<Permissao> liberadas) {
+        var u = usuario(login, barragem, perfil);
+        return new Usuario(u.id(), u.barragem(), u.login(), u.perfil(), u.nome(), u.email(), u.telefone(), u.cargo(),
+                u.registroProfissional(), u.bloqueado(), u.tentativasFalhas(), u.trocarSenha(), u.ultimoAcesso(),
+                liberadas);
     }
 
     /** Controle de acesso com {@code usuario} conectado. */

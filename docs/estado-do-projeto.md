@@ -80,6 +80,7 @@ Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; con
 | Usuários e acesso | `SincronizarUsuarios` (cópia dos usuários da Central), `Entrar` (senha conferida no aparelho com bcrypt; bloqueio após 5 tentativas), `Sessao` (usuário conectado: fornece a barragem e assina as alterações), `TrocarSenha` (obrigatória com `trocar_senha`), `DesbloquearUsuario`, `ControleAcesso` (perfil × `Permissao`, barragem do usuário) | RF-01 |
 | Controle de acesso nos casos de uso | `ProcessarMedicoes` e `ImportarMedicoes` (registrar leituras), `ReconhecerNotificacao` (quem reconhece vem da sessão), `ConsultarNotificacoes`, `ConsultarAcionamento` e `ConsultarBarragens` (só a barragem do usuário; `doUsuario()` substitui a lista), `ExcluirBarragem` (nova permissão `EXCLUIR_BARRAGEM`, administrador) e `LimparDadosTeste` (administrador; só os dados de teste da barragem dele: processamentos, leituras, rejeições, lacunas, alertas e notificações) | RF-01 |
 | Monitoramento (dashboard) | `ConsultarMonitoramento`: `situacao` (último processamento; por instrumento a última leitura, o alerta em andamento — o que termina na última leitura — e a notificação aberta mais grave; notificações abertas por severidade), `serie` (leituras com as marcações do motor, lacunas e alertas de um instrumento num `Periodo`) e `alertas` (histórico do período, mais recentes primeiro); porta `RepositorioMonitoramento` | RF-05 |
+| Cálculos de engenharia | `ConsultarCatalogoCalculos` (catálogo do motor, guardado em memória), `ExecutarCalculo` (critérios da configuração vigente; grava todo cálculo bem-sucedido; gráfico na pasta `graficos/calculos/<barragem>/<uuid>`; entradas recusadas voltam com um erro por campo e nada é gravado), `ConsultarCalculos` (histórico, cálculo completo, `baixarGrafico`); `MotorCalculo.listarCalculos`/`calcular` com `ContratoCalculo`; permissão `EXECUTAR_CALCULOS` (padrão do engenheiro, liberável por usuário na Central em `permissoes_liberadas`) | RF-04 |
 
 Eventos (Spring Events, síncronos): `MedicoesProcessadas` → `OuvinteNotificacoes` → `NotificarAlertas` →
 `NotificacaoEmitida` (`NOVA`/`ESCALADA`/`REPETIDA`); `NotificacaoReconhecida`. A interface vai ouvir os de
@@ -99,6 +100,7 @@ Inicialização (`DamiqDesktop`): sobe o contexto (Flyway migra o banco) → `Si
 | V5 | Cadastro na `barragem` (campos obrigatórios, `versao_cadastro`), `barragem_grupo`, `barragem_campo` |
 | V6 | `barragem_contato` (contatos do PAE; meios em JSON) |
 | V7 | `usuario`: barragem, login (único entre ativos), versão do cadastro, hash bcrypt, perfil, e-mail, telefone, cargo, CREA, bloqueio, tentativas, troca obrigatória, último acesso; regras entre colunas em gatilhos (a tabela não é recriada porque todas a referenciam) |
+| V8 | `usuario.permissoes_liberadas`; tabela `calculo` (entradas e resultado em JSON no formato do contrato, versão da configuração e do motor) |
 
 Convenções: datas em texto ISO-8601 **UTC** com milissegundos (`2026-09-29T14:00:00.000Z`) + coluna `fuso`
 quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores fixos em TEXT com CHECK.
@@ -147,6 +149,12 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
     bloqueado, tentativas, trocar_senha, último acesso. **CPF não é coletado** (LGPD). Usuários e contatos do
     PAE ficam em tabelas separadas. Senha trocada ou bloqueio por tentativas no aparelho valem até a Central
     publicar uma nova versão do usuário.
+15. **Permissões liberadas por usuário**: o perfil dá as permissões padrão; o administrador pode liberar uma
+    permissão *liberável* (hoje só `EXECUTAR_CALCULOS`) para um usuário de outro perfil, no cadastro dele na
+    Central (`permissoes_liberadas`). O Desktop só lê; não há tela de liberação no Desktop.
+16. **Cálculos de engenharia**: todo cálculo bem-sucedido é gravado (auditoria e laudos); os critérios vêm da
+    configuração vigente da barragem (sem ela, padrões do motor); o gráfico é gerado na execução, para ver e
+    baixar, e de novo nos relatórios (RF-07).
 
 ## 5. Como trabalhamos
 
@@ -172,7 +180,7 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 | RF-01 Autenticação e perfis | **Back pronto**: cópia dos usuários da Central, entrada com bcrypt, bloqueio, troca de senha, sessão na barragem do usuário, permissões por perfil, conferidas em todos os casos de uso chamados pela interface. Falta a tela |
 | RF-02 Barragens | **Cópia do cadastro da Central** pronta (#10), com contatos do PAE (#12). Faltam estruturas, ZAS, instrumentos detalhados |
 | RF-03 Medições | Processamento (#6) e importação CSV/XLSX (#7) prontos. Falta digitação (tela) e exclusão de medição |
-| RF-04 Cálculos | `processar_lote` integrado. Faltam `listar_calculos`/`calcular` (telas de cálculo) |
+| RF-04 Cálculos | **Back pronto**: `processar_lote`, catálogo e execução dos 32 cálculos, com histórico por barragem e gráfico para baixar. Falta a tela |
 | RF-05 Monitoramento/histórico | **Consultas prontas**: situação atual da barragem, série de um instrumento por período e histórico de alertas. Falta a tela (dashboard, RF-09) |
 | RF-06 Alertas e notificações | Notificação no app (#8) e quem acionar por nível do PAE (#12) prontos. Falta o registro da emergência e dos acionamentos (com RF-08) e o envio automático (e-mail/SMS), se exigido |
 | RF-07 Relatórios PDF | Não iniciado (OpenPDF; motor gera gráficos com `opcoes.graficos`) |
@@ -202,7 +210,8 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 **Técnicas**
 - `historico-por-instrumento` fixo (48): ler `anomalia.janela_leituras`/`sensor_travado.leituras_consecutivas`
   da configuração.
-- Versão do motor não é gravada no processamento (vir do `info` da inicialização).
+- Versão do motor não é gravada no processamento (já é gravada nos cálculos, `calculo.versao_motor`).
+- Imagens dos gráficos dos cálculos ficam no aparelho (`graficos/calculos`); a cópia de segurança (RF-11) precisa incluí-las.
 - Número da linha do arquivo importado não é gravado em `rejeicao`.
 - Excluir medição pela tela: decidir o efeito sobre alertas/notificações já gerados.
 - Retirar do aparelho uma barragem de teste inteira (com cadastro e usuários) depende de a Central
@@ -215,10 +224,9 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 
 ## 8. Próximos passos sugeridos
 
-1. **`listar_calculos` / `calcular`** (RF-04) com registro dos cálculos por barragem.
-2. **Registro da emergência** (RF-06 + RF-08): declaração de início e encerramento (obrigatória nos níveis
+1. **Registro da emergência** (RF-06 + RF-08): declaração de início e encerramento (obrigatória nos níveis
    amarelo e vermelho), mensagem de notificação (PAE §11, p. 115) e registro de quem foi acionado, quando e se
    confirmou o recebimento. Usa `ConsultarAcionamento`.
-3. **Tabela de auditoria** (RF-12).
-4. **Sincronização com o servidor da Central** (decisão 12), quando a API existir.
-5. **Relatórios PDF** (RF-07) e **exportação** (RF-10).
+2. **Tabela de auditoria** (RF-12).
+3. **Sincronização com o servidor da Central** (decisão 12), quando a API existir.
+4. **Relatórios PDF** (RF-07) e **exportação** (RF-10).

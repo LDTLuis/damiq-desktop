@@ -35,7 +35,8 @@
       "telefone": "(62) 99999-0002",
       "cargo": "Técnico de instrumentação",
       "senha_hash": "$2a$10$sLF0p.dZs8JIn4g.hc.PU.n7VoMG1PuHKlvQ33pzUsotsvcmYZWCa",
-      "trocar_senha": true
+      "trocar_senha": true,
+      "permissoes_liberadas": ["EXECUTAR_CALCULOS"]
     }
   ]
 }

@@ -49,6 +49,7 @@ A lista é **completa**: traz todos os usuários que o Desktop deve ter. O Deskt
 | `senha_hash` | Sim | **bcrypt** (`$2a$`, `$2b$` ou `$2y$`), custo recomendado 12. A Central nunca publica a senha |
 | `bloqueado` | Não (falso) | Suspende o acesso sem excluir o usuário |
 | `trocar_senha` | Não (falso) | Obriga a troca no próximo acesso; use ao criar o usuário ou redefinir a senha |
+| `permissoes_liberadas` | Não (vazia) | Permissões dadas a este usuário além das do perfil. Hoje só `EXECUTAR_CALCULOS` pode ser liberada (para administrador ou técnico de campo); qualquer outra recusa o cadastro |
 
 **CPF não é coletado** (LGPD, princípio da necessidade): o login identifica o usuário e o CREA identifica o
 responsável técnico.
@@ -61,9 +62,13 @@ responsável técnico.
 | Registrar e importar leituras | | ✓ | ✓ |
 | Reconhecer notificações | | ✓ | |
 | Desbloquear usuários da barragem | ✓ | | |
-| Apagar dados de teste | ✓ | | |
+| Apagar dados de teste da barragem | ✓ | | |
+| Excluir a barragem do aparelho | ✓ | | |
+| Executar cálculos de engenharia | liberável | ✓ | liberável |
 
-Permissões novas (cálculos, relatórios, emergência, cópia de segurança) entram com os casos de uso.
+"Liberável": o perfil não tem a permissão, mas o administrador pode dá-la ao usuário em `permissoes_liberadas`
+(o engenheiro já cria podendo calcular). Permissões novas (relatórios, emergência, cópia de segurança) entram com
+os casos de uso.
 
 ## Comportamento no Desktop
 

@@ -11,9 +11,10 @@ public enum Perfil {
     /** Gestão dos usuários e da instalação: desbloqueio, dados de teste, exclusão da barragem, cópia de segurança. */
     ADMINISTRADOR(EnumSet.of(Permissao.CONSULTAR_DADOS, Permissao.DESBLOQUEAR_USUARIOS, Permissao.APAGAR_DADOS_TESTE,
             Permissao.EXCLUIR_BARRAGEM)),
-    /** Responsável técnico: acompanha e reconhece alertas; assina laudos (exige registro profissional). */
+    /** Responsável técnico: acompanha e reconhece alertas, executa cálculos; assina laudos (exige CREA). */
     ENGENHEIRO(EnumSet.of(
-            Permissao.CONSULTAR_DADOS, Permissao.REGISTRAR_LEITURAS, Permissao.RECONHECER_NOTIFICACOES)),
+            Permissao.CONSULTAR_DADOS, Permissao.REGISTRAR_LEITURAS, Permissao.RECONHECER_NOTIFICACOES,
+            Permissao.EXECUTAR_CALCULOS)),
     /** Faz as leituras em campo e as registra no sistema. */
     TECNICO_CAMPO(EnumSet.of(Permissao.CONSULTAR_DADOS, Permissao.REGISTRAR_LEITURAS));
 

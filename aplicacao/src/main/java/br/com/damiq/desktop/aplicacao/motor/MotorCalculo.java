@@ -1,6 +1,7 @@
 package br.com.damiq.desktop.aplicacao.motor;
 
 import br.com.damiq.desktop.dominio.configuracao.Configuracao;
+import java.util.List;
 
 /**
  * Porta para o motor de cálculo (contrato JSON 1.0 do {@code modulo-calculo-api}).
@@ -9,7 +10,6 @@ import br.com.damiq.desktop.dominio.configuracao.Configuracao;
  * Falhas de execução (motor ausente, tempo esgotado, erro interno, resposta ilegível) viram
  * {@link FalhaMotorException}.
  *
- * <p>As operações {@code listar_calculos} e {@code calcular} entram com as telas de cálculo.
  */
 public interface MotorCalculo {
 
@@ -26,4 +26,14 @@ public interface MotorCalculo {
      * @throws RequisicaoRecusadaException se o motor recusar a requisição inteira (ex.: configuração inválida)
      */
     ResultadoLote processarLote(LoteMedicoes lote);
+
+    /** Catálogo dos cálculos de engenharia, com os campos que cada tela deve pedir. */
+    List<DescricaoCalculo> listarCalculos();
+
+    /**
+     * Executa um cálculo de engenharia com os valores digitados.
+     *
+     * @throws EntradasInvalidasException se o motor recusar as entradas (um erro por campo) ou o cálculo não existir
+     */
+    ResultadoCalculo calcular(RequisicaoCalculo requisicao);
 }

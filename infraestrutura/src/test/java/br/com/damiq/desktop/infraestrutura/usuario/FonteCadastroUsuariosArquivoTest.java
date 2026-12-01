@@ -10,10 +10,12 @@ import br.com.damiq.desktop.aplicacao.usuario.FalhaFonteUsuariosException;
 import br.com.damiq.desktop.dominio.barragem.BarragemId;
 import br.com.damiq.desktop.dominio.usuario.Login;
 import br.com.damiq.desktop.dominio.usuario.Perfil;
+import br.com.damiq.desktop.dominio.usuario.Permissao;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -48,6 +50,8 @@ class FonteCadastroUsuariosArquivoTest {
         assertFalse(admin.bloqueado());
         assertNull(admin.telefone());
         assertEquals("2", publicados.get(2).valido().orElseThrow().versao().valor());
+        assertEquals(Set.of(Permissao.EXECUTAR_CALCULOS), publicados.get(2).valido().orElseThrow().permissoesLiberadas());
+        assertEquals(Set.of(), engenheira.permissoesLiberadas());
     }
 
     @Test
@@ -73,6 +77,21 @@ class FonteCadastroUsuariosArquivoTest {
         assertTrue(publicados.get(2).erro().contains("GERENTE"));
         assertTrue(publicados.get(3).erro().contains("CREA"));
         assertEquals(new Login("valido"), publicados.get(4).valido().orElseThrow().login());
+    }
+
+    @Test
+    void recusaPermissaoQueNaoPodeSerLiberada() throws IOException {
+        var publicados = fonte("""
+                {"usuarios": [
+                  {"login": "tec.admin", "versao": 1, "barragem": "b", "perfil": "TECNICO_CAMPO", "nome": "X",
+                   "email": "x@x.com", "senha_hash": "%1$s", "permissoes_liberadas": ["APAGAR_DADOS_TESTE"]},
+                  {"login": "tec.erro", "versao": 1, "barragem": "b", "perfil": "TECNICO_CAMPO", "nome": "X",
+                   "email": "x@x.com", "senha_hash": "%1$s", "permissoes_liberadas": ["VOAR"]}
+                ]}
+                """.formatted(HASH)).buscar();
+
+        assertTrue(publicados.get(0).erro().contains("APAGAR_DADOS_TESTE"), publicados.get(0).erro());
+        assertTrue(publicados.get(1).erro().contains("VOAR"), publicados.get(1).erro());
     }
 
     @Test
