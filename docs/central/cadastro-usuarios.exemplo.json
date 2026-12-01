@@ -9,7 +9,8 @@
       "email": "admin.joaoleite@exemplo.com.br",
       "cargo": "Administrador do DAMIQ",
       "senha_hash": "$2a$10$CeP9at6vDRDfnuC/eJUHyu3LtHqZTMFO9y0ATCzPt99EcdvoTnSNi",
-      "trocar_senha": true
+      "trocar_senha": true,
+      "permissoes_retiradas": ["APAGAR_DADOS_TESTE", "EXCLUIR_BARRAGEM"]
     },
     {
       "login": "eng.joaoleite",

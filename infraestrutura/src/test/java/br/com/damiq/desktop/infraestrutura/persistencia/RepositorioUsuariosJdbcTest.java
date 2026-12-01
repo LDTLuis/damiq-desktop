@@ -13,6 +13,7 @@ import br.com.damiq.desktop.dominio.usuario.CadastroUsuario;
 import br.com.damiq.desktop.dominio.usuario.Login;
 import br.com.damiq.desktop.dominio.usuario.Perfil;
 import br.com.damiq.desktop.dominio.usuario.Permissao;
+import br.com.damiq.desktop.dominio.usuario.PermissoesIndividuais;
 import br.com.damiq.desktop.dominio.usuario.SenhaHash;
 import br.com.damiq.desktop.dominio.usuario.VersaoUsuario;
 import br.com.damiq.desktop.infraestrutura.LiberadoParaTeste;
@@ -178,14 +179,16 @@ class RepositorioUsuariosJdbcTest {
     }
 
     @Test
-    void permissoesLiberadasNaCentralChegamAoUsuario() {
+    void permissoesLiberadasERetiradasNaCentralChegamAoUsuario() {
+        var ajustes = new PermissoesIndividuais(Set.of(Permissao.EXECUTAR_CALCULOS), Set.of(Permissao.REGISTRAR_LEITURAS));
         var tecnico = new CadastroUsuario(BETO, new VersaoUsuario("1"), REAL, Perfil.TECNICO_CAMPO, "Beto", "beto@x.com",
-                null, null, null, new SenhaHash(HASH), false, false, Set.of(Permissao.EXECUTAR_CALCULOS));
+                null, null, null, new SenhaHash(HASH), false, false, ajustes);
         usuarios.salvarCadastro(tecnico);
 
         var gravado = usuarios.credencial(BETO).orElseThrow().usuario();
-        assertEquals(Set.of(Permissao.EXECUTAR_CALCULOS), gravado.permissoesLiberadas());
+        assertEquals(ajustes, gravado.permissoes());
         assertTrue(gravado.permite(Permissao.EXECUTAR_CALCULOS));
+        assertFalse(gravado.permite(Permissao.REGISTRAR_LEITURAS));
 
         // nova versão sem a liberação: o técnico deixa de poder calcular
         usuarios.salvarCadastro(new CadastroUsuario(BETO, new VersaoUsuario("2"), REAL, Perfil.TECNICO_CAMPO, "Beto",

@@ -1,9 +1,9 @@
 package br.com.damiq.desktop.dominio.usuario;
 
 /**
- * O que um usuário pode fazer na barragem dele (RF-01). Cada perfil tem as suas ({@link Perfil#permite}); as
- * {@linkplain #liberavel() liberáveis} também podem ser dadas a um usuário de outro perfil, no cadastro dele na
- * Central. Novas permissões entram com os casos de uso que as exigem (relatórios, emergência, cópia de segurança).
+ * O que um usuário pode fazer na barragem dele (RF-01). Cada perfil tem as suas por padrão ({@link
+ * Perfil#permite}); no cadastro de um usuário, a Central pode retirar qualquer permissão padrão e dar as
+ * {@linkplain #liberavel() liberáveis} a quem o perfil não as dá ({@link PermissoesIndividuais}). Novas permissões entram com os casos de uso que as exigem (relatórios, emergência, cópia de segurança).
  */
 public enum Permissao {
     /** Consultar leituras, alertas, notificações, cadastro da barragem e quem acionar no PAE. */
@@ -19,8 +19,8 @@ public enum Permissao {
     /** Excluir (logicamente) a cópia da barragem neste aparelho; o cadastro em si é feito na Central. */
     EXCLUIR_BARRAGEM,
     /**
-     * Executar cálculos de engenharia (RF-04). Padrão do engenheiro; o administrador pode liberar para
-     * administradores e técnicos de campo da barragem.
+     * Executar cálculos de engenharia (RF-04). Padrão do engenheiro e do administrador; pode ser liberada para
+     * técnicos de campo.
      */
     EXECUTAR_CALCULOS;
 

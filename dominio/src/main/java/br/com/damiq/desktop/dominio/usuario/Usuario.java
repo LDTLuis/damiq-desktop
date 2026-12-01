@@ -3,9 +3,7 @@ package br.com.damiq.desktop.dominio.usuario;
 import br.com.damiq.desktop.dominio.Validacao;
 import br.com.damiq.desktop.dominio.barragem.BarragemId;
 import java.time.Instant;
-import java.util.EnumSet;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Usuário do Desktop (sem o hash da senha): a cópia do cadastro da Central mais a situação do acesso neste
@@ -13,8 +11,8 @@ import java.util.Set;
  *
  * @param tentativasFalhas tentativas de acesso malsucedidas seguidas; zera no acesso bem-sucedido
  * @param ultimoAcesso último acesso bem-sucedido neste aparelho; nulo se nunca entrou
- * @param permissoesLiberadas permissões dadas a este usuário além das do perfil, no cadastro da Central (só as
- *     {@linkplain Permissao#liberavel() liberáveis})
+ * @param permissoes permissões liberadas e retiradas para este usuário no cadastro da Central, em relação ao
+ *     perfil
  */
 public record Usuario(
         UsuarioId id,
@@ -30,7 +28,7 @@ public record Usuario(
         int tentativasFalhas,
         boolean trocarSenha,
         Instant ultimoAcesso,
-        Set<Permissao> permissoesLiberadas) {
+        PermissoesIndividuais permissoes) {
 
     public Usuario {
         Validacao.obrigatorio(id, "identificador do usuário");
@@ -42,7 +40,7 @@ public record Usuario(
         telefone = opcional(telefone);
         cargo = opcional(cargo);
         registroProfissional = registroProfissional(registroProfissional, perfil, login);
-        permissoesLiberadas = permissoesLiberadas(permissoesLiberadas, login);
+        permissoes = (permissoes == null ? PermissoesIndividuais.NENHUMA : permissoes).validadas(perfil, login);
         if (tentativasFalhas < 0) {
             throw new IllegalArgumentException("tentativas malsucedidas não pode ser negativo: " + tentativasFalhas);
         }
@@ -53,12 +51,12 @@ public record Usuario(
             String telefone, String cargo, String registroProfissional, boolean bloqueado, int tentativasFalhas,
             boolean trocarSenha, Instant ultimoAcesso) {
         this(id, barragem, login, perfil, nome, email, telefone, cargo, registroProfissional, bloqueado,
-                tentativasFalhas, trocarSenha, ultimoAcesso, Set.of());
+                tentativasFalhas, trocarSenha, ultimoAcesso, PermissoesIndividuais.NENHUMA);
     }
 
-    /** O perfil tem a permissão, ou ela foi liberada para este usuário. */
+    /** O perfil tem a permissão (e ela não foi retirada deste usuário), ou ela foi liberada para ele. */
     public boolean permite(Permissao permissao) {
-        return perfil.permite(permissao) || permissoesLiberadas.contains(permissao);
+        return permissoes.permite(perfil, permissao);
     }
 
     public Optional<Instant> ultimoAcessoOpcional() {
@@ -81,19 +79,6 @@ public record Usuario(
                     "registro profissional (CREA) é obrigatório para o perfil " + perfil + " (usuário " + login + ")");
         }
         return valor;
-    }
-
-    static Set<Permissao> permissoesLiberadas(Set<Permissao> permissoes, Login login) {
-        if (permissoes == null || permissoes.isEmpty()) {
-            return Set.of();
-        }
-        for (var permissao : permissoes) {
-            if (permissao == null || !permissao.liberavel()) {
-                throw new IllegalArgumentException(
-                        "a permissão " + permissao + " não pode ser liberada por usuário (usuário " + login + ")");
-            }
-        }
-        return Set.copyOf(EnumSet.copyOf(permissoes));
     }
 
     static String opcional(String texto) {

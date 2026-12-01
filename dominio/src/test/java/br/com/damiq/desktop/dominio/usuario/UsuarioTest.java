@@ -67,7 +67,9 @@ class UsuarioTest {
         assertTrue(Perfil.ENGENHEIRO.permite(Permissao.RECONHECER_NOTIFICACOES));
         assertFalse(Perfil.ENGENHEIRO.permite(Permissao.DESBLOQUEAR_USUARIOS));
         assertTrue(Perfil.ADMINISTRADOR.permite(Permissao.DESBLOQUEAR_USUARIOS));
-        assertFalse(Perfil.ADMINISTRADOR.permite(Permissao.REGISTRAR_LEITURAS));
+        for (var permissao : Permissao.values()) {
+            assertTrue(Perfil.ADMINISTRADOR.permite(permissao), permissao.name());
+        }
         for (var perfil : Perfil.values()) {
             assertTrue(perfil.permite(Permissao.CONSULTAR_DADOS), perfil.name());
         }
@@ -77,25 +79,47 @@ class UsuarioTest {
     void calcularEPadraoDoEngenheiroEPodeSerLiberado() {
         assertTrue(Perfil.ENGENHEIRO.permite(Permissao.EXECUTAR_CALCULOS));
         assertFalse(Perfil.TECNICO_CAMPO.permite(Permissao.EXECUTAR_CALCULOS));
-        assertFalse(Perfil.ADMINISTRADOR.permite(Permissao.EXECUTAR_CALCULOS));
+        assertTrue(Perfil.ADMINISTRADOR.permite(Permissao.EXECUTAR_CALCULOS));
 
         var tecnico = new CadastroUsuario(ANA, new VersaoUsuario("1"), JOAO_LEITE, Perfil.TECNICO_CAMPO, "Ana Souza",
-                "ana@x.com", null, null, null, HASH, false, false, Set.of(Permissao.EXECUTAR_CALCULOS));
-        var usuario = new Usuario(new UsuarioId(2), JOAO_LEITE, ANA, Perfil.TECNICO_CAMPO, "Ana Souza", "ana@x.com",
-                null, null, null, false, 0, false, null, tecnico.permissoesLiberadas());
+                "ana@x.com", null, null, null, HASH, false, false,
+                PermissoesIndividuais.liberando(Permissao.EXECUTAR_CALCULOS));
+        var usuario = usuario(Perfil.TECNICO_CAMPO, tecnico.permissoes());
 
         assertTrue(usuario.permite(Permissao.EXECUTAR_CALCULOS));
         assertFalse(usuario.permite(Permissao.RECONHECER_NOTIFICACOES));
-        assertEquals(Set.of(), cadastro(Perfil.TECNICO_CAMPO, "ana@x.com", null).permissoesLiberadas());
+        assertEquals(PermissoesIndividuais.NENHUMA, cadastro(Perfil.TECNICO_CAMPO, "ana@x.com", null).permissoes());
+    }
+
+    private static Usuario usuario(Perfil perfil, PermissoesIndividuais ajustes) {
+        return new Usuario(new UsuarioId(2), JOAO_LEITE, ANA, perfil, "Ana Souza", "ana@x.com", null, null,
+                perfil.exigeRegistroProfissional() ? "CREA-GO 1/D" : null, false, 0, false, null, ajustes);
     }
 
     @Test
-    void soAsPermissoesLiberaveisPodemSerLiberadas() {
-        var erro = assertThrows(IllegalArgumentException.class, () -> new CadastroUsuario(ANA, new VersaoUsuario("1"),
-                JOAO_LEITE, Perfil.TECNICO_CAMPO, "Ana Souza", "ana@x.com", null, null, null, HASH, false, false,
-                Set.of(Permissao.APAGAR_DADOS_TESTE)));
+    void qualquerPermissaoPadraoPodeSerRetirada() {
+        var admin = usuario(Perfil.ADMINISTRADOR,
+                PermissoesIndividuais.retirando(Permissao.APAGAR_DADOS_TESTE, Permissao.RECONHECER_NOTIFICACOES));
 
-        assertTrue(erro.getMessage().contains("APAGAR_DADOS_TESTE"), erro.getMessage());
+        assertFalse(admin.permite(Permissao.APAGAR_DADOS_TESTE));
+        assertFalse(admin.permite(Permissao.RECONHECER_NOTIFICACOES));
+        assertTrue(admin.permite(Permissao.EXCLUIR_BARRAGEM));
+        assertFalse(usuario(Perfil.ENGENHEIRO, PermissoesIndividuais.retirando(Permissao.EXECUTAR_CALCULOS))
+                .permite(Permissao.EXECUTAR_CALCULOS));
+    }
+
+    @Test
+    void ajustesInvalidosRecusamOCadastro() {
+        var naoLiberavel = assertThrows(IllegalArgumentException.class,
+                () -> usuario(Perfil.TECNICO_CAMPO, PermissoesIndividuais.liberando(Permissao.APAGAR_DADOS_TESTE)));
+        var naoPadrao = assertThrows(IllegalArgumentException.class,
+                () -> usuario(Perfil.TECNICO_CAMPO, PermissoesIndividuais.retirando(Permissao.EXCLUIR_BARRAGEM)));
+        var osDois = assertThrows(IllegalArgumentException.class, () -> usuario(Perfil.TECNICO_CAMPO,
+                new PermissoesIndividuais(Set.of(Permissao.EXECUTAR_CALCULOS), Set.of(Permissao.EXECUTAR_CALCULOS))));
+
+        assertTrue(naoLiberavel.getMessage().contains("não pode ser liberada"), naoLiberavel.getMessage());
+        assertTrue(naoPadrao.getMessage().contains("não é padrão"), naoPadrao.getMessage());
+        assertTrue(osDois.getMessage().contains("liberada e retirada"), osDois.getMessage());
         assertTrue(Permissao.EXECUTAR_CALCULOS.liberavel());
         assertFalse(Permissao.RECONHECER_NOTIFICACOES.liberavel());
     }

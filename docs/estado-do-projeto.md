@@ -80,7 +80,7 @@ Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; con
 | Usuários e acesso | `SincronizarUsuarios` (cópia dos usuários da Central), `Entrar` (senha conferida no aparelho com bcrypt; bloqueio após 5 tentativas), `Sessao` (usuário conectado: fornece a barragem e assina as alterações), `TrocarSenha` (obrigatória com `trocar_senha`), `DesbloquearUsuario`, `ControleAcesso` (perfil × `Permissao`, barragem do usuário) | RF-01 |
 | Controle de acesso nos casos de uso | `ProcessarMedicoes` e `ImportarMedicoes` (registrar leituras), `ReconhecerNotificacao` (quem reconhece vem da sessão), `ConsultarNotificacoes`, `ConsultarAcionamento` e `ConsultarBarragens` (só a barragem do usuário; `doUsuario()` substitui a lista), `ExcluirBarragem` (nova permissão `EXCLUIR_BARRAGEM`, administrador) e `LimparDadosTeste` (administrador; só os dados de teste da barragem dele: processamentos, leituras, rejeições, lacunas, alertas e notificações) | RF-01 |
 | Monitoramento (dashboard) | `ConsultarMonitoramento`: `situacao` (último processamento; por instrumento a última leitura, o alerta em andamento — o que termina na última leitura — e a notificação aberta mais grave; notificações abertas por severidade), `serie` (leituras com as marcações do motor, lacunas e alertas de um instrumento num `Periodo`) e `alertas` (histórico do período, mais recentes primeiro); porta `RepositorioMonitoramento` | RF-05 |
-| Cálculos de engenharia | `ConsultarCatalogoCalculos` (catálogo do motor, guardado em memória), `ExecutarCalculo` (critérios da configuração vigente; grava todo cálculo bem-sucedido; gráfico na pasta `graficos/calculos/<barragem>/<uuid>`; entradas recusadas voltam com um erro por campo e nada é gravado), `ConsultarCalculos` (histórico, cálculo completo, `baixarGrafico`); `MotorCalculo.listarCalculos`/`calcular` com `ContratoCalculo`; permissão `EXECUTAR_CALCULOS` (padrão do engenheiro, liberável por usuário na Central em `permissoes_liberadas`) | RF-04 |
+| Cálculos de engenharia | `ConsultarCatalogoCalculos` (catálogo do motor, guardado em memória), `ExecutarCalculo` (critérios da configuração vigente; grava todo cálculo bem-sucedido; gráfico na pasta `graficos/calculos/<barragem>/<uuid>`; entradas recusadas voltam com um erro por campo e nada é gravado), `ConsultarCalculos` (histórico, cálculo completo, `baixarGrafico`); `MotorCalculo.listarCalculos`/`calcular` com `ContratoCalculo`; permissão `EXECUTAR_CALCULOS` (padrão do engenheiro e do administrador, liberável para o técnico) | RF-04 |
 
 Eventos (Spring Events, síncronos): `MedicoesProcessadas` → `OuvinteNotificacoes` → `NotificarAlertas` →
 `NotificacaoEmitida` (`NOVA`/`ESCALADA`/`REPETIDA`); `NotificacaoReconhecida`. A interface vai ouvir os de
@@ -149,9 +149,11 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
     bloqueado, tentativas, trocar_senha, último acesso. **CPF não é coletado** (LGPD). Usuários e contatos do
     PAE ficam em tabelas separadas. Senha trocada ou bloqueio por tentativas no aparelho valem até a Central
     publicar uma nova versão do usuário.
-15. **Permissões liberadas por usuário**: o perfil dá as permissões padrão; o administrador pode liberar uma
-    permissão *liberável* (hoje só `EXECUTAR_CALCULOS`) para um usuário de outro perfil, no cadastro dele na
-    Central (`permissoes_liberadas`). O Desktop só lê; não há tela de liberação no Desktop.
+15. **Permissões ajustadas por usuário**: o perfil dá as permissões padrão (o **administrador tem todas**). No
+    cadastro de cada usuário, a Central pode **retirar** qualquer permissão padrão (`permissoes_retiradas`) e
+    **liberar** uma permissão *liberável* que o perfil não tem (`permissoes_liberadas`; hoje só
+    `EXECUTAR_CALCULOS`, para o técnico). Vale (perfil + liberadas) − retiradas. Ajuste inválido recusa o cadastro
+    daquele usuário. O Desktop só lê; não há tela de ajuste no Desktop.
 16. **Cálculos de engenharia**: todo cálculo bem-sucedido é gravado (auditoria e laudos); os critérios vêm da
     configuração vigente da barragem (sem ela, padrões do motor); o gráfico é gerado na execução, para ver e
     baixar, e de novo nos relatórios (RF-07).

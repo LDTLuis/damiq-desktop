@@ -36,6 +36,7 @@ import br.com.damiq.desktop.dominio.configuracao.Configuracao;
 import br.com.damiq.desktop.dominio.configuracao.VersaoConfiguracao;
 import br.com.damiq.desktop.dominio.usuario.Perfil;
 import br.com.damiq.desktop.dominio.usuario.Permissao;
+import br.com.damiq.desktop.dominio.usuario.PermissoesIndividuais;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,7 +46,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -75,8 +75,12 @@ class CalculosTest {
                 Clock.fixed(AGORA, ZoneOffset.UTC));
     }
 
-    private static ControleAcesso como(Perfil perfil, Permissao... liberadas) {
-        return AcessoDeTeste.conectado(AcessoDeTeste.usuario("ana", JOAO_LEITE, perfil, Set.of(liberadas)));
+    private static ControleAcesso como(Perfil perfil) {
+        return como(perfil, PermissoesIndividuais.NENHUMA);
+    }
+
+    private static ControleAcesso como(Perfil perfil, PermissoesIndividuais ajustes) {
+        return AcessoDeTeste.conectado(AcessoDeTeste.usuario("ana", JOAO_LEITE, perfil, ajustes));
     }
 
     private static ResultadoCalculo resultado(List<ResultadoCalculo.Grafico> graficos) {
@@ -165,19 +169,21 @@ class CalculosTest {
     }
 
     @Test
-    void tecnicoEAdministradorSoCalculamComALiberacao() {
+    void tecnicoSoCalculaComALiberacaoEQualquerUmPerdeAPermissaoRetirada() {
         when(motor.calcular(any())).thenReturn(resultado(List.of()));
+        var retirada = PermissoesIndividuais.retirando(Permissao.EXECUTAR_CALCULOS);
 
         assertThrows(AcessoNegadoException.class,
                 () -> executarComo(como(Perfil.TECNICO_CAMPO)).executar(JOAO_LEITE, "percolacao.piping", ENTRADAS));
-        assertThrows(AcessoNegadoException.class,
-                () -> executarComo(como(Perfil.ADMINISTRADOR)).executar(JOAO_LEITE, "percolacao.piping", ENTRADAS));
+        assertThrows(AcessoNegadoException.class, () -> executarComo(como(Perfil.ENGENHEIRO, retirada))
+                .executar(JOAO_LEITE, "percolacao.piping", ENTRADAS));
+        assertThrows(AcessoNegadoException.class, () -> executarComo(como(Perfil.ADMINISTRADOR, retirada))
+                .executar(JOAO_LEITE, "percolacao.piping", ENTRADAS));
         verify(motor, never()).calcular(any());
 
-        executarComo(como(Perfil.TECNICO_CAMPO, Permissao.EXECUTAR_CALCULOS))
+        executarComo(como(Perfil.TECNICO_CAMPO, PermissoesIndividuais.liberando(Permissao.EXECUTAR_CALCULOS)))
                 .executar(JOAO_LEITE, "percolacao.piping", ENTRADAS);
-        executarComo(como(Perfil.ADMINISTRADOR, Permissao.EXECUTAR_CALCULOS))
-                .executar(JOAO_LEITE, "percolacao.piping", ENTRADAS);
+        executarComo(como(Perfil.ADMINISTRADOR)).executar(JOAO_LEITE, "percolacao.piping", ENTRADAS);
         verify(motor, times(2)).calcular(any());
     }
 

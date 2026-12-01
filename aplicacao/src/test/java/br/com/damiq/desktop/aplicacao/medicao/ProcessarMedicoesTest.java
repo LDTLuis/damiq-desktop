@@ -38,6 +38,8 @@ import br.com.damiq.desktop.dominio.medicao.Lacuna;
 import br.com.damiq.desktop.dominio.medicao.Medicao;
 import br.com.damiq.desktop.dominio.medicao.TipoMedicao;
 import br.com.damiq.desktop.dominio.usuario.Perfil;
+import br.com.damiq.desktop.dominio.usuario.Permissao;
+import br.com.damiq.desktop.dominio.usuario.PermissoesIndividuais;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -249,7 +251,8 @@ class ProcessarMedicoesTest {
     void exigeQuemPossaRegistrarLeiturasNaBarragem() {
         var outra = new BarragemId("outra");
         for (var controle : List.of(AcessoDeTeste.semNinguem(),
-                AcessoDeTeste.conectado("admin", JOAO_LEITE, Perfil.ADMINISTRADOR),
+                AcessoDeTeste.conectado(AcessoDeTeste.usuario("eng", JOAO_LEITE, Perfil.ENGENHEIRO,
+                        PermissoesIndividuais.retirando(Permissao.REGISTRAR_LEITURAS))),
                 AcessoDeTeste.conectado("tecnico", outra, Perfil.TECNICO_CAMPO))) {
             var semAcesso = new ProcessarMedicoes(barragens, configuracoes, medicoes, processamentos, motor,
                     eventos::add, Clock.fixed(AGORA, ZoneOffset.UTC), controle, 48);

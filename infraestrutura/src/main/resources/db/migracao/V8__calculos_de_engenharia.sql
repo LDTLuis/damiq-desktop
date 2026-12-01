@@ -1,9 +1,11 @@
--- Cálculos de engenharia sob demanda (RF-04) e permissões liberadas por usuário (RF-01).
+-- Cálculos de engenharia sob demanda (RF-04) e permissões ajustadas por usuário (RF-01).
 
--- Permissões que o administrador deu ao usuário na Central além das do perfil (ex.: EXECUTAR_CALCULOS para um
--- técnico de campo), separadas por vírgula; vazio = só as do perfil. A tabela usuario não é recriada porque
--- todas as outras a referenciam (como na V7).
+-- Ajustes das permissões do usuário feitos na Central em relação ao perfil, separadas por vírgula:
+-- permissoes_liberadas = dadas a mais (só as liberáveis, ex.: EXECUTAR_CALCULOS para um técnico de campo);
+-- permissoes_retiradas = padrão do perfil que este usuário não tem. Vazio = só as do perfil. A tabela usuario não
+-- é recriada porque todas as outras a referenciam (como na V7).
 ALTER TABLE usuario ADD COLUMN permissoes_liberadas TEXT NOT NULL DEFAULT '';
+ALTER TABLE usuario ADD COLUMN permissoes_retiradas TEXT NOT NULL DEFAULT '';
 
 -- Cada cálculo executado com sucesso na barragem, para auditoria (RF-12) e para os laudos (RF-07).
 -- calculo: identificador do cálculo no motor (ex.: percolacao.piping). entradas: o que o usuário digitou, em JSON

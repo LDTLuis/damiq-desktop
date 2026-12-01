@@ -49,7 +49,8 @@ A lista é **completa**: traz todos os usuários que o Desktop deve ter. O Deskt
 | `senha_hash` | Sim | **bcrypt** (`$2a$`, `$2b$` ou `$2y$`), custo recomendado 12. A Central nunca publica a senha |
 | `bloqueado` | Não (falso) | Suspende o acesso sem excluir o usuário |
 | `trocar_senha` | Não (falso) | Obriga a troca no próximo acesso; use ao criar o usuário ou redefinir a senha |
-| `permissoes_liberadas` | Não (vazia) | Permissões dadas a este usuário além das do perfil. Hoje só `EXECUTAR_CALCULOS` pode ser liberada (para administrador ou técnico de campo); qualquer outra recusa o cadastro |
+| `permissoes_liberadas` | Não (vazia) | Permissões dadas a este usuário além das do perfil. Hoje só `EXECUTAR_CALCULOS` pode ser liberada (para o técnico de campo) |
+| `permissoes_retiradas` | Não (vazia) | Permissões padrão do perfil que este usuário **não** terá (ex.: um administrador sem `APAGAR_DADOS_TESTE`). Qualquer permissão padrão pode ser retirada |
 
 **CPF não é coletado** (LGPD, princípio da necessidade): o login identifica o usuário e o CREA identifica o
 responsável técnico.
@@ -58,17 +59,24 @@ responsável técnico.
 
 | Permissão | Administrador | Engenheiro | Técnico de campo |
 |---|:-:|:-:|:-:|
-| Consultar dados da barragem | ✓ | ✓ | ✓ |
-| Registrar e importar leituras | | ✓ | ✓ |
-| Reconhecer notificações | | ✓ | |
-| Desbloquear usuários da barragem | ✓ | | |
-| Apagar dados de teste da barragem | ✓ | | |
-| Excluir a barragem do aparelho | ✓ | | |
-| Executar cálculos de engenharia | liberável | ✓ | liberável |
+| `CONSULTAR_DADOS`: consultar dados da barragem | ✓ | ✓ | ✓ |
+| `REGISTRAR_LEITURAS`: registrar e importar leituras | ✓ | ✓ | ✓ |
+| `RECONHECER_NOTIFICACOES` | ✓ | ✓ | |
+| `EXECUTAR_CALCULOS`: cálculos de engenharia | ✓ | ✓ | liberável |
+| `DESBLOQUEAR_USUARIOS` da barragem | ✓ | | |
+| `APAGAR_DADOS_TESTE` da barragem | ✓ | | |
+| `EXCLUIR_BARRAGEM` do aparelho | ✓ | | |
 
-"Liberável": o perfil não tem a permissão, mas o administrador pode dá-la ao usuário em `permissoes_liberadas`
-(o engenheiro já cria podendo calcular). Permissões novas (relatórios, emergência, cópia de segurança) entram com
-os casos de uso.
+- **✓ = padrão do perfil.** O administrador tem todas. Qualquer permissão padrão pode ser **retirada** de um
+  usuário em `permissoes_retiradas`.
+- **Liberável**: o perfil não tem a permissão, mas o administrador pode dá-la ao usuário em
+  `permissoes_liberadas`. Hoje só `EXECUTAR_CALCULOS` é liberável.
+- O que vale para o usuário é: (perfil + liberadas) − retiradas.
+- **O cadastro do usuário é recusado** (a cópia anterior dele fica, ou ele não é criado) se liberar uma permissão
+  que não é liberável, retirar uma que não é padrão do perfil, citar a mesma permissão nas duas listas ou usar um
+  nome de permissão que não existe.
+
+Permissões novas (relatórios, emergência, cópia de segurança) entram com os casos de uso.
 
 ## Comportamento no Desktop
 
