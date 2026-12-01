@@ -140,13 +140,35 @@ class ColunasDeControleTest {
                     linhas(banco, "SELECT barragem_id, teste FROM " + tabela + " ORDER BY barragem_id"), tabela);
         }
 
-        var apagados = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco),
-                LiberadoParaTeste.como("admin", new BarragemId("joao-leite"))).executar();
+        var outraDeTeste = new BarragemId("uat-2");
+        popular(banco, AutoriaDeTeste.SISTEMA, new Barragem(outraDeTeste, "Outra barragem de UAT", true));
+        var limpar = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco), LiberadoParaTeste.como("admin", DE_TESTE));
 
-        assertEquals(1, apagados.get("barragem"));
+        var apagados = limpar.executar();
+
         assertEquals(1, apagados.get("medicao"));
-        assertEquals(List.of("joao-leite"), linhas(banco, "SELECT id FROM barragem"));
-        assertEquals(List.of("joao-leite"), linhas(banco, "SELECT DISTINCT barragem_id FROM alerta"));
+        assertEquals(1, apagados.get("processamento"));
+        for (var tabela : List.of("processamento", "medicao", "alerta", "notificacao")) {
+            assertEquals(List.of("joao-leite", "uat-2"),
+                    linhas(banco, "SELECT barragem_id FROM " + tabela + " ORDER BY barragem_id"), tabela);
+        }
+        // a barragem, o cadastro e a configuração vêm da Central e ficam
+        assertEquals(List.of("joao-leite", "uat", "uat-2"), linhas(banco, "SELECT id FROM barragem ORDER BY id"));
+        assertEquals(List.of("joao-leite", "uat", "uat-2"),
+                linhas(banco, "SELECT barragem_id FROM configuracao ORDER BY barragem_id"));
+        assertEquals(0, limpar.executar().values().stream().mapToInt(Integer::intValue).sum());
+    }
+
+    @Test
+    void naBarragemRealALimpezaNaoApagaNada() throws SQLException {
+        var banco = BancoDados.abrir(diretorio.resolve("damiq.db"));
+        popular(banco, AutoriaDeTeste.SISTEMA, new Barragem(REAL, "João Leite"));
+
+        var apagados = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco), LiberadoParaTeste.como("admin", REAL))
+                .executar();
+
+        assertEquals(0, apagados.values().stream().mapToInt(Integer::intValue).sum());
+        assertEquals(List.of("1"), linhas(banco, "SELECT count(*) FROM medicao"));
     }
 
     @Test

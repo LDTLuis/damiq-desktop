@@ -186,30 +186,13 @@ class RepositorioUsuariosJdbcTest {
     }
 
     @Test
-    void limpezaApagaUsuariosDeTesteMasMantemAutorDeRegistroReal() throws SQLException {
+    void limpezaDosDadosDeTesteMantemOsUsuariosDaBarragem() {
         usuarios.salvarCadastro(cadastro(ANA, DE_TESTE, "1"));
         usuarios.salvarCadastro(cadastro(BETO, DE_TESTE, "1"));
-        var ana = usuarios.credencial(ANA).orElseThrow().usuario().id();
-        var beto = usuarios.credencial(BETO).orElseThrow().usuario().id();
-        // ana alterou a barragem de teste (some com ela); beto, conectado, alterou a barragem real
-        new RepositorioBarragensJdbc(banco, AutoriaDeTeste.em(AGORA, ana)).salvar(new Barragem(DE_TESTE, "UAT 2", true));
-        new RepositorioBarragensJdbc(banco, AutoriaDeTeste.em(AGORA, beto)).salvar(new Barragem(REAL, "João Leite 2"));
 
-        var apagados = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco),
-                LiberadoParaTeste.como("admin", new BarragemId("joao-leite"))).executar();
+        new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco), LiberadoParaTeste.como("admin", DE_TESTE)).executar();
 
-        // beto fica (autor de registro real), com ele a barragem de teste dele, e ana, que gravou essa barragem
-        assertEquals(0, apagados.get("usuario"));
-        assertEquals(0, apagados.get("barragem"));
-        assertEquals(List.of("ana", "beto"), linhas("SELECT login FROM usuario WHERE id <> 1 ORDER BY login"));
-
-        // sem a autoria real, tudo de teste sai
-        executar("UPDATE barragem SET atualizado_por = 1 WHERE id = 'joao-leite'");
-        apagados = new LimparDadosTeste(new RepositorioDadosTesteJdbc(banco),
-                LiberadoParaTeste.como("admin", new BarragemId("joao-leite"))).executar();
-        assertEquals(2, apagados.get("usuario"));
-        assertEquals(1, apagados.get("barragem"));
-        assertEquals(List.of("joao-leite"), linhas("SELECT id FROM barragem"));
-        assertEquals(List.of("1"), linhas("SELECT id FROM usuario"));
+        // os usuários são cópia da Central, e o administrador que limpa pertence à barragem
+        assertEquals(List.of(ANA, BETO), usuarios.logins());
     }
 }

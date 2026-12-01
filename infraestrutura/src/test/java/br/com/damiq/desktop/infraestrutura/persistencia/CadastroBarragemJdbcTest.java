@@ -1,7 +1,6 @@
 package br.com.damiq.desktop.infraestrutura.persistencia;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.com.damiq.desktop.dominio.barragem.Barragem;
@@ -166,10 +165,9 @@ class CadastroBarragemJdbcTest {
         assertTrue(barragens.buscar(JOAO_LEITE).orElseThrow().teste());
         assertEquals(List.of("1", "1"), linhas("SELECT teste FROM barragem_grupo"));
         assertEquals(List.of("1", "1"), linhas("SELECT teste FROM barragem_campo"));
-        var apagados = new RepositorioDadosTesteJdbc(banco).apagarDadosDeTeste();
-        assertEquals(2, apagados.get("barragem_grupo"));
-        assertEquals(1, apagados.get("barragem"));
-        assertFalse(barragens.versaoCadastro(JOAO_LEITE).isPresent());
+        // a limpeza dos dados de teste não alcança o cadastro, que é cópia da Central
+        new RepositorioDadosTesteJdbc(banco).apagarDadosDeTeste(JOAO_LEITE);
+        assertEquals("2", barragens.versaoCadastro(JOAO_LEITE).orElseThrow().valor());
     }
 
     @Test
@@ -200,10 +198,11 @@ class CadastroBarragemJdbcTest {
     }
 
     @Test
-    void contatosDeBarragemDeTesteSaoApagadosComEla() throws SQLException {
+    void contatosDeBarragemDeTesteFicamNaLimpeza() throws SQLException {
         barragens.salvarCadastro(comContatos("1", true, COORDENADOR, DEFESA_CIVIL));
 
         assertEquals(List.of("1", "1"), linhas("SELECT teste FROM barragem_contato"));
-        assertEquals(2, new RepositorioDadosTesteJdbc(banco).apagarDadosDeTeste().get("barragem_contato"));
+        new RepositorioDadosTesteJdbc(banco).apagarDadosDeTeste(JOAO_LEITE);
+        assertEquals(2, barragens.buscarCadastro(JOAO_LEITE).orElseThrow().contatos().size());
     }
 }
