@@ -78,7 +78,7 @@ Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; con
 | Barragens | `SincronizarBarragens` (cópia do cadastro da Central), `ConsultarBarragens`; catálogo padrão + grupos por barragem | #10 |
 | Contatos do PAE | `contatos` no cadastro da Central (papel, meios na ordem de preferência, nível de acionamento, substituto); `ConsultarAcionamento`: quem acionar, em que ordem, para uma notificação ou nível, com pendências do cadastro | #12 |
 | Usuários e acesso | `SincronizarUsuarios` (cópia dos usuários da Central), `Entrar` (senha conferida no aparelho com bcrypt; bloqueio após 5 tentativas), `Sessao` (usuário conectado: fornece a barragem e assina as alterações), `TrocarSenha` (obrigatória com `trocar_senha`), `DesbloquearUsuario`, `ControleAcesso` (perfil × `Permissao`, barragem do usuário) | RF-01 |
-| Controle de acesso nos casos de uso | `ProcessarMedicoes` e `ImportarMedicoes` (registrar leituras), `ReconhecerNotificacao` (quem reconhece vem da sessão), `ConsultarNotificacoes`, `ConsultarAcionamento` e `ConsultarBarragens` (só a barragem do usuário; `doUsuario()` substitui a lista), `ExcluirBarragem` (nova permissão `EXCLUIR_BARRAGEM`, administrador) e `LimparDadosTeste` (administrador) | RF-01 |
+| Controle de acesso nos casos de uso | `ProcessarMedicoes` e `ImportarMedicoes` (registrar leituras), `ReconhecerNotificacao` (quem reconhece vem da sessão), `ConsultarNotificacoes`, `ConsultarAcionamento` e `ConsultarBarragens` (só a barragem do usuário; `doUsuario()` substitui a lista), `ExcluirBarragem` (nova permissão `EXCLUIR_BARRAGEM`, administrador) e `LimparDadosTeste` (administrador; só os dados de teste da barragem dele: processamentos, leituras, rejeições, lacunas, alertas e notificações) | RF-01 |
 
 Eventos (Spring Events, síncronos): `MedicoesProcessadas` → `OuvinteNotificacoes` → `NotificarAlertas` →
 `NotificacaoEmitida` (`NOVA`/`ESCALADA`/`REPETIDA`); `NotificacaoReconhecida`. A interface vai ouvir os de
@@ -204,8 +204,8 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 - Versão do motor não é gravada no processamento (vir do `info` da inicialização).
 - Número da linha do arquivo importado não é gravado em `rejeicao`.
 - Excluir medição pela tela: decidir o efeito sobre alertas/notificações já gerados.
-- `LimparDadosTeste` vale para o aparelho todo (todas as barragens de teste), não só para a barragem do
-  administrador conectado; se for preciso restringir, o repositório passa a receber a barragem.
+- Retirar do aparelho uma barragem de teste inteira (com cadastro e usuários) depende de a Central
+  despublicá-la; o `LimparDadosTeste` só apaga os dados gerados no aparelho.
 - Tarefas automáticas (inicialização, `NotificarAlertas` disparado pelo processamento) não passam pelo
   `ControleAcesso`: rodam em nome do usuário conectado ou do "sistema".
 - Senha trocada no aparelho não vai para a Central (depende da sincronização).

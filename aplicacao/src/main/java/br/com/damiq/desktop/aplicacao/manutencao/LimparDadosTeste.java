@@ -9,11 +9,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Remove do banco os dados de teste (UAT, RF-13): as barragens de teste e tudo o que pertence a elas. Dados
- * reais nunca são apagados fisicamente; o banco recusa ({@code tg_*_exclusao_fisica}).
+ * Apaga os dados de teste (UAT, RF-13) da barragem do administrador conectado, para refazer a homologação:
+ * processamentos, leituras, rejeições, lacunas, alertas e notificações marcados como teste. Numa barragem real
+ * nada é apagado, porque os dados dela nascem com {@code teste = 0}, e o banco recusa a exclusão física deles
+ * ({@code tg_*_exclusao_fisica}).
  *
- * <p>Exige {@link Permissao#APAGAR_DADOS_TESTE}. A limpeza vale para o aparelho todo, não só para a barragem do
- * administrador: os dados de teste são da instalação (homologação), não de uma barragem real.
+ * <p>A barragem, o cadastro, a configuração e os usuários ficam: vêm da Central, e retirar uma barragem de teste
+ * do aparelho é despublicá-la lá.
  */
 public final class LimparDadosTeste {
 
@@ -33,9 +35,11 @@ public final class LimparDadosTeste {
      */
     public Map<String, Integer> executar() {
         var administrador = controle.exigir(Permissao.APAGAR_DADOS_TESTE);
-        var apagados = dados.apagarDadosDeTeste();
+        var barragem = administrador.barragem();
+        var apagados = dados.apagarDadosDeTeste(barragem);
         var total = apagados.values().stream().mapToInt(Integer::intValue).sum();
-        LOG.warn("Dados de teste apagados por {}: {} registros {}", administrador.login(), total, apagados);
+        LOG.warn("Dados de teste da barragem {} apagados por {}: {} registros {}",
+                barragem, administrador.login(), total, apagados);
         return apagados;
     }
 }
