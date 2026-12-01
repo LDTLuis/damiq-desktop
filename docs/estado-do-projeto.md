@@ -79,6 +79,7 @@ Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; con
 | Contatos do PAE | `contatos` no cadastro da Central (papel, meios na ordem de preferência, nível de acionamento, substituto); `ConsultarAcionamento`: quem acionar, em que ordem, para uma notificação ou nível, com pendências do cadastro | #12 |
 | Usuários e acesso | `SincronizarUsuarios` (cópia dos usuários da Central), `Entrar` (senha conferida no aparelho com bcrypt; bloqueio após 5 tentativas), `Sessao` (usuário conectado: fornece a barragem e assina as alterações), `TrocarSenha` (obrigatória com `trocar_senha`), `DesbloquearUsuario`, `ControleAcesso` (perfil × `Permissao`, barragem do usuário) | RF-01 |
 | Controle de acesso nos casos de uso | `ProcessarMedicoes` e `ImportarMedicoes` (registrar leituras), `ReconhecerNotificacao` (quem reconhece vem da sessão), `ConsultarNotificacoes`, `ConsultarAcionamento` e `ConsultarBarragens` (só a barragem do usuário; `doUsuario()` substitui a lista), `ExcluirBarragem` (nova permissão `EXCLUIR_BARRAGEM`, administrador) e `LimparDadosTeste` (administrador; só os dados de teste da barragem dele: processamentos, leituras, rejeições, lacunas, alertas e notificações) | RF-01 |
+| Monitoramento (dashboard) | `ConsultarMonitoramento`: `situacao` (último processamento; por instrumento a última leitura, o alerta em andamento — o que termina na última leitura — e a notificação aberta mais grave; notificações abertas por severidade), `serie` (leituras com as marcações do motor, lacunas e alertas de um instrumento num `Periodo`) e `alertas` (histórico do período, mais recentes primeiro); porta `RepositorioMonitoramento` | RF-05 |
 
 Eventos (Spring Events, síncronos): `MedicoesProcessadas` → `OuvinteNotificacoes` → `NotificarAlertas` →
 `NotificacaoEmitida` (`NOVA`/`ESCALADA`/`REPETIDA`); `NotificacaoReconhecida`. A interface vai ouvir os de
@@ -172,7 +173,7 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 | RF-02 Barragens | **Cópia do cadastro da Central** pronta (#10), com contatos do PAE (#12). Faltam estruturas, ZAS, instrumentos detalhados |
 | RF-03 Medições | Processamento (#6) e importação CSV/XLSX (#7) prontos. Falta digitação (tela) e exclusão de medição |
 | RF-04 Cálculos | `processar_lote` integrado. Faltam `listar_calculos`/`calcular` (telas de cálculo) |
-| RF-05 Monitoramento/histórico | Dados gravados; faltam consultas por período/instrumento para o dashboard |
+| RF-05 Monitoramento/histórico | **Consultas prontas**: situação atual da barragem, série de um instrumento por período e histórico de alertas. Falta a tela (dashboard, RF-09) |
 | RF-06 Alertas e notificações | Notificação no app (#8) e quem acionar por nível do PAE (#12) prontos. Falta o registro da emergência e dos acionamentos (com RF-08) e o envio automático (e-mail/SMS), se exigido |
 | RF-07 Relatórios PDF | Não iniciado (OpenPDF; motor gera gráficos com `opcoes.graficos`) |
 | RF-08 Incidentes | Não iniciado |
@@ -214,11 +215,10 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 
 ## 8. Próximos passos sugeridos
 
-1. **Consultas para o dashboard** (RF-05): séries por instrumento e período, situação atual da barragem.
-2. **`listar_calculos` / `calcular`** (RF-04) com registro dos cálculos por barragem.
-3. **Registro da emergência** (RF-06 + RF-08): declaração de início e encerramento (obrigatória nos níveis
+1. **`listar_calculos` / `calcular`** (RF-04) com registro dos cálculos por barragem.
+2. **Registro da emergência** (RF-06 + RF-08): declaração de início e encerramento (obrigatória nos níveis
    amarelo e vermelho), mensagem de notificação (PAE §11, p. 115) e registro de quem foi acionado, quando e se
    confirmou o recebimento. Usa `ConsultarAcionamento`.
-4. **Tabela de auditoria** (RF-12).
-5. **Sincronização com o servidor da Central** (decisão 12), quando a API existir.
-6. **Relatórios PDF** (RF-07) e **exportação** (RF-10).
+3. **Tabela de auditoria** (RF-12).
+4. **Sincronização com o servidor da Central** (decisão 12), quando a API existir.
+5. **Relatórios PDF** (RF-07) e **exportação** (RF-10).

@@ -244,7 +244,8 @@ public final class RepositorioNotificacoesJdbc implements RepositorioNotificacoe
                                 Instant.parse(reconhecidaEm), linha.getString("reconhecida_por"), linha.getString("observacao")));
     }
 
-    private static Alerta alerta(ResultSet linha) throws SQLException {
+    /** Lê um alerta de uma consulta com as colunas de {@code alerta} e {@code c.versao} da configuração. */
+    static Alerta alerta(ResultSet linha) throws SQLException {
         var fuso = ZoneOffset.of(linha.getString("fuso"));
         Double limite = linha.getObject("limite") == null ? null : linha.getDouble("limite");
         return new Alerta(
