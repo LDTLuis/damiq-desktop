@@ -14,9 +14,10 @@ public enum Perfil {
     /** Responsável técnico: acompanha e reconhece alertas, executa cálculos; assina laudos (exige CREA). */
     ENGENHEIRO(EnumSet.of(
             Permissao.CONSULTAR_DADOS, Permissao.REGISTRAR_LEITURAS, Permissao.RECONHECER_NOTIFICACOES,
-            Permissao.EXECUTAR_CALCULOS)),
+            Permissao.EXECUTAR_CALCULOS, Permissao.GERIR_EMERGENCIA, Permissao.REGISTRAR_ACIONAMENTOS)),
     /** Faz as leituras em campo e as registra no sistema. */
-    TECNICO_CAMPO(EnumSet.of(Permissao.CONSULTAR_DADOS, Permissao.REGISTRAR_LEITURAS));
+    TECNICO_CAMPO(EnumSet.of(
+            Permissao.CONSULTAR_DADOS, Permissao.REGISTRAR_LEITURAS, Permissao.REGISTRAR_ACIONAMENTOS));
 
     private final Set<Permissao> permissoes;
 

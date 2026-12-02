@@ -10,7 +10,7 @@ import javax.sql.DataSource;
 
 /**
  * {@link RepositorioDadosTeste}: apaga, das tabelas filhas para as mães, os registros com {@code teste = 1} gerados
- * neste aparelho para uma barragem (cálculos, processamentos e o que vem deles). A barragem, o cadastro dela, a configuração e os usuários ficam: são cópias da
+ * neste aparelho para uma barragem (cálculos, emergências, processamentos e o que vem deles). A barragem, o cadastro dela, a configuração e os usuários ficam: são cópias da
  * Central, e o administrador que faz a limpeza pertence a ela.
  */
 public final class RepositorioDadosTesteJdbc implements RepositorioDadosTeste {
@@ -21,6 +21,9 @@ public final class RepositorioDadosTesteJdbc implements RepositorioDadosTeste {
      */
     private static final List<Map.Entry<String, String>> TABELAS = List.of(
             Map.entry("calculo", "barragem_id = ?"),
+            Map.entry("emergencia_acionamento", "emergencia_id IN (SELECT id FROM emergencia WHERE barragem_id = ?)"),
+            Map.entry("emergencia_documento", "emergencia_id IN (SELECT id FROM emergencia WHERE barragem_id = ?)"),
+            Map.entry("emergencia", "barragem_id = ?"),
             Map.entry("alerta", "barragem_id = ?"),
             Map.entry("notificacao", "barragem_id = ?"),
             Map.entry("rejeicao", "processamento_id IN (SELECT id FROM processamento WHERE barragem_id = ?)"),

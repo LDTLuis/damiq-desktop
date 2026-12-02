@@ -12,6 +12,10 @@ import br.com.damiq.desktop.aplicacao.calculo.RepositorioCalculos;
 import br.com.damiq.desktop.aplicacao.configuracao.AtualizarConfiguracao;
 import br.com.damiq.desktop.aplicacao.configuracao.FonteConfiguracao;
 import br.com.damiq.desktop.aplicacao.configuracao.RepositorioConfiguracoes;
+import br.com.damiq.desktop.aplicacao.emergencia.ConsultarEmergencias;
+import br.com.damiq.desktop.aplicacao.emergencia.GerirEmergencia;
+import br.com.damiq.desktop.aplicacao.emergencia.RegistrarAcionamentos;
+import br.com.damiq.desktop.aplicacao.emergencia.RepositorioEmergencias;
 import br.com.damiq.desktop.aplicacao.evento.PublicadorEventos;
 import br.com.damiq.desktop.aplicacao.importacao.ImportarMedicoes;
 import br.com.damiq.desktop.aplicacao.importacao.LeitorArquivoLeituras;
@@ -48,6 +52,7 @@ import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioBarragensJdbc
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioCalculosJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioConfiguracoesJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioDadosTesteJdbc;
+import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioEmergenciasJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioMedicoesJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioMonitoramentoJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioNotificacoesJdbc;
@@ -58,6 +63,7 @@ import br.com.damiq.desktop.infraestrutura.usuario.FonteCadastroUsuariosArquivo;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.ZoneId;
 import javax.sql.DataSource;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
@@ -333,9 +339,10 @@ public class ConfiguracaoAplicacao {
             RepositorioMonitoramento repositorioMonitoramento,
             RepositorioMedicoes repositorioMedicoes,
             RepositorioNotificacoes repositorioNotificacoes,
+            RepositorioEmergencias repositorioEmergencias,
             ControleAcesso controleAcesso) {
-        return new ConsultarMonitoramento(
-                repositorioMonitoramento, repositorioMedicoes, repositorioNotificacoes, controleAcesso);
+        return new ConsultarMonitoramento(repositorioMonitoramento, repositorioMedicoes, repositorioNotificacoes,
+                repositorioEmergencias, controleAcesso);
     }
 
     @Bean
@@ -364,6 +371,51 @@ public class ConfiguracaoAplicacao {
     @Bean
     ConsultarCalculos consultarCalculos(RepositorioCalculos repositorioCalculos, ControleAcesso controleAcesso) {
         return new ConsultarCalculos(repositorioCalculos, controleAcesso);
+    }
+
+    /** Fuso das datas e horas escritas nos formulários do PAE ({@code damiq.fuso}, padrão America/Sao_Paulo). */
+    @Bean
+    ZoneId fusoDocumentos(Environment ambiente) {
+        return ZoneId.of(ambiente.getProperty("damiq.fuso", "America/Sao_Paulo"));
+    }
+
+    @Bean
+    RepositorioEmergencias repositorioEmergencias(DataSource bancoDados, Autoria autoria) {
+        return new RepositorioEmergenciasJdbc(bancoDados, autoria);
+    }
+
+    @Bean
+    ConsultarEmergencias consultarEmergencias(
+            RepositorioEmergencias repositorioEmergencias,
+            ConsultarAcionamento consultarAcionamento,
+            ControleAcesso controleAcesso,
+            Clock relogio,
+            ZoneId fusoDocumentos) {
+        return new ConsultarEmergencias(
+                repositorioEmergencias, consultarAcionamento, controleAcesso, relogio, fusoDocumentos);
+    }
+
+    @Bean
+    GerirEmergencia gerirEmergencia(
+            RepositorioEmergencias repositorioEmergencias,
+            RepositorioBarragens repositorioBarragens,
+            RepositorioNotificacoes repositorioNotificacoes,
+            ConsultarAcionamento consultarAcionamento,
+            ConsultarEmergencias consultarEmergencias,
+            ControleAcesso controleAcesso,
+            Clock relogio,
+            ZoneId fusoDocumentos) {
+        return new GerirEmergencia(repositorioEmergencias, repositorioBarragens, repositorioNotificacoes,
+                consultarAcionamento, consultarEmergencias, controleAcesso, relogio, fusoDocumentos);
+    }
+
+    @Bean
+    RegistrarAcionamentos registrarAcionamentos(
+            RepositorioEmergencias repositorioEmergencias,
+            RepositorioBarragens repositorioBarragens,
+            ControleAcesso controleAcesso,
+            Clock relogio) {
+        return new RegistrarAcionamentos(repositorioEmergencias, repositorioBarragens, controleAcesso, relogio);
     }
 
     @Bean

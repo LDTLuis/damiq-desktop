@@ -22,7 +22,14 @@ public enum Permissao {
      * Executar cálculos de engenharia (RF-04). Padrão do engenheiro e do administrador; pode ser liberada para
      * técnicos de campo.
      */
-    EXECUTAR_CALCULOS;
+    EXECUTAR_CALCULOS,
+    /** Declarar uma emergência do PAE, mudar o nível dela e encerrá-la (RF-06/RF-08). Padrão do engenheiro. */
+    GERIR_EMERGENCIA,
+    /**
+     * Registrar que um contato do PAE foi acionado numa emergência e a confirmação de recebimento. Padrão dos três
+     * perfis: quem faz as ligações pode ser o técnico em campo.
+     */
+    REGISTRAR_ACIONAMENTOS;
 
     /** Se o administrador pode dar esta permissão a um usuário cujo perfil não a tem. */
     public boolean liberavel() {
