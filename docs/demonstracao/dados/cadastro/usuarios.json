@@ -1,0 +1,38 @@
+{
+  "usuarios": [
+    {
+      "login": "admin.demo",
+      "versao": 1,
+      "barragem": "barragem-demo",
+      "perfil": "ADMINISTRADOR",
+      "nome": "Administrador da Demonstração",
+      "email": "admin.demo@exemplo.com.br",
+      "cargo": "Administrador do DAMIQ",
+      "senha_hash": "$2a$10$cPWr4p4C/FcDeumuXpy3cu.iEB4XbRbpUz0dy2R.aEQt5rEmqCsCW",
+      "trocar_senha": false
+    },
+    {
+      "login": "eng.demo",
+      "versao": 1,
+      "barragem": "barragem-demo",
+      "perfil": "ENGENHEIRO",
+      "nome": "Engenheira da Demonstração",
+      "email": "eng.demo@exemplo.com.br",
+      "cargo": "Engenheira de segurança de barragens",
+      "registro_profissional": "CREA-GO 000000/D",
+      "senha_hash": "$2a$10$cPWr4p4C/FcDeumuXpy3cu.iEB4XbRbpUz0dy2R.aEQt5rEmqCsCW",
+      "trocar_senha": false
+    },
+    {
+      "login": "tecnico.demo",
+      "versao": 1,
+      "barragem": "barragem-demo",
+      "perfil": "TECNICO_CAMPO",
+      "nome": "Técnico da Demonstração",
+      "email": "tecnico.demo@exemplo.com.br",
+      "cargo": "Técnico de instrumentação",
+      "senha_hash": "$2a$10$cPWr4p4C/FcDeumuXpy3cu.iEB4XbRbpUz0dy2R.aEQt5rEmqCsCW",
+      "trocar_senha": true
+    }
+  ]
+}

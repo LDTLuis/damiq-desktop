@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Troca de senha obrigatória (UC-01). Controlador: TrocarSenhaControlador -->
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="br.com.damiq.desktop.ui.acesso.TrocarSenhaControlador"
+           styleClass="fundo-acesso" prefWidth="480" prefHeight="600">
+    <VBox styleClass="cartao-acesso" spacing="14" maxWidth="380" maxHeight="-Infinity">
+        <padding><Insets top="32" right="32" bottom="32" left="32"/></padding>
+        <Label text="Trocar senha" styleClass="titulo"/>
+        <Label fx:id="rotuloSaudacao" styleClass="subtitulo" wrapText="true"/>
+        <Label text="Mínimo de 10 caracteres, com letras e números, sem conter o login." styleClass="dica" wrapText="true"/>
+        <VBox spacing="4">
+            <Label text="Senha atual"/>
+            <PasswordField fx:id="campoAtual"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label text="Senha nova"/>
+            <PasswordField fx:id="campoNova"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label text="Confirme a senha nova"/>
+            <PasswordField fx:id="campoConfirmacao" onAction="#trocar"/>
+        </VBox>
+        <Label fx:id="rotuloMensagem" styleClass="mensagem-erro" wrapText="true"/>
+        <HBox spacing="12" alignment="CENTER_LEFT">
+            <Button fx:id="botaoTrocar" text="Trocar senha" defaultButton="true" onAction="#trocar"
+                    styleClass="botao-principal"/>
+            <Button text="Sair" cancelButton="true" onAction="#sair"/>
+            <ProgressIndicator fx:id="indicador" prefWidth="24" prefHeight="24"/>
+        </HBox>
+    </VBox>
+</StackPane>

@@ -2,12 +2,20 @@
 plugins {
     id("damiq.java")
     application
+    // a inicializacao monta os controladores e abre a janela; o plugin escolhe os jars do JavaFX da plataforma
+    alias(libs.plugins.javafx)
+}
+
+javafx {
+    version = libs.versions.javafx.get()
+    modules("javafx.controls", "javafx.fxml")
 }
 
 dependencies {
     implementation(project(":dominio"))
     implementation(project(":aplicacao"))
     implementation(project(":infraestrutura"))
+    implementation(project(":ui"))
 
     implementation(libs.spring.context)
     implementation(libs.slf4j.api)

@@ -1,0 +1,36 @@
+{
+  "barragens": [
+    {
+      "id": "barragem-demo",
+      "versao": 1,
+      "nome": "Barragem de Demonstração",
+      "teste": true,
+      "empreendedor": "Empreendedor de Demonstração (fictício)",
+      "finalidade": "Abastecimento público",
+      "municipios": ["Goiânia"],
+      "uf": "GO",
+      "latitude": -16.6000,
+      "longitude": -49.2500,
+      "curso_dagua": "Córrego de Demonstração",
+      "tipo_macico": "Terra homogênea compactada",
+      "altura_macico_m": 32,
+      "capacidade_total_m3": 45000000,
+      "grupos": [
+        { "chave": "macico", "nome": "Maciço" },
+        { "chave": "reservatorio", "nome": "Reservatório" }
+      ],
+      "campos": [
+        { "chave": "cota_crista", "rotulo": "Cota da crista", "grupo": "macico", "tipo": "NUMERO", "valor": 752.5, "unidade": "m", "padrao": true },
+        { "chave": "volume_util", "rotulo": "Volume útil", "grupo": "reservatorio", "tipo": "NUMERO", "valor": 40, "unidade": "hm³", "padrao": true }
+      ],
+      "contatos": [
+        { "chave": "equipe_tecnica", "papel": "EQUIPE_TECNICA", "entidade": "Empreendedor de Demonstração (fictício)", "responsavel": "Plantão (exemplo)",
+          "meios": [ { "tipo": "TELEFONE", "valor": "(62) 3000-0001" } ], "nivel_acionamento": 1 },
+        { "chave": "coordenador_pae", "papel": "COORDENADOR_PAE", "entidade": "Empreendedor de Demonstração (fictício)", "responsavel": "Coordenador(a) do PAE (exemplo)",
+          "meios": [ { "tipo": "CELULAR", "valor": "(62) 99999-0002" } ], "nivel_acionamento": 1, "recebe_copia_pae": true },
+        { "chave": "empreendedor", "papel": "EMPREENDEDOR", "entidade": "Empreendedor de Demonstração (fictício)", "responsavel": "Diretoria (exemplo)",
+          "meios": [ { "tipo": "EMAIL", "valor": "diretoria@exemplo.com.br" } ], "nivel_acionamento": 1, "recebe_copia_pae": true }
+      ]
+    }
+  ]
+}

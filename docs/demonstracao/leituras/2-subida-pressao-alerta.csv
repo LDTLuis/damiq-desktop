@@ -1,0 +1,26 @@
+Instrumento;Tipo;Data/Hora;Valor;Unidade
+PZ-01;Pressão;01/12/2026 00:00;167,95;kPa
+NV-01;Nível;01/12/2026 00:00;746,06;m
+MS-01;Deslocamento;01/12/2026 00:00;5,41;mm
+PZ-01;Pressão;01/12/2026 06:00;175,00;kPa
+NV-01;Nível;01/12/2026 06:00;746,09;m
+MS-01;Deslocamento;01/12/2026 06:00;5,64;mm
+PZ-01;Pressão;01/12/2026 12:00;183,79;kPa
+NV-01;Nível;01/12/2026 12:00;746,15;m
+MS-01;Deslocamento;01/12/2026 12:00;5,39;mm
+PZ-01;Pressão;01/12/2026 18:00;190,80;kPa
+MS-01;Deslocamento;02/12/2026 03:00;sem leitura;mm
+NV-01;Nível;01/12/2026 18:00;746,20;m
+MS-01;Deslocamento;01/12/2026 18:00;5,79;mm
+PZ-01;Pressão;02/12/2026 00:00;200,00;kPa
+NV-01;Nível;02/12/2026 00:00;746,25;m
+MS-01;Deslocamento;02/12/2026 00:00;5,56;mm
+PZ-01;Pressão;02/12/2026 06:00;209,29;kPa
+NV-01;Nível;02/12/2026 06:00;746,28;m
+MS-01;Deslocamento;02/12/2026 06:00;5,88;mm
+PZ-01;Pressão;02/12/2026 12:00;218,40;kPa
+NV-01;Nível;02/12/2026 12:00;746,29;m
+MS-01;Deslocamento;02/12/2026 12:00;5,60;mm
+PZ-01;Pressão;02/12/2026 18:00;225,55;kPa
+NV-01;Nível;02/12/2026 18:00;746,32;m
+MS-01;Deslocamento;02/12/2026 18:00;5,89;mm

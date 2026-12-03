@@ -1,6 +1,6 @@
 # DAMIQ Desktop — estado do projeto e guia para continuar
 
-Registro de 01/10/2026, atualizado até a auditoria (02/12/2026). Ponto de partida para continuar o desenvolvimento do back do
+Registro de 01/10/2026, atualizado até as primeiras telas JavaFX (03/12/2026). Ponto de partida para continuar o desenvolvimento do back do
 Desktop em outra conversa: o que existe, as decisões tomadas, como trabalhar e o que falta.
 
 > **Para iniciar uma nova conversa:** peça para ler este arquivo e o
@@ -23,7 +23,8 @@ Desktop em outra conversa: o que existe, as decisões tomadas, como trabalhar e 
 | Documentação acadêmica (requisitos, casos de uso, modelo e dicionário de dados) | [Claude Docs](https://claude.ai/code/artifact/bfbfa91b-8d11-4cd8-877c-f2870c2b2446); atualizar quando uma entrega mudar requisitos, casos de uso ou o banco |
 
 **Stack:** Java 21, Gradle 9.8 (wrapper), Spring Context + Spring Events, SQLite JDBC + Flyway 13, Jackson 3,
-SLF4J + Logback, JUnit 5 + Mockito, Apache POI 5.5, Spring Security Crypto 7.1 (só o bcrypt). Sem Spring Boot nem JPA (JDBC puro).
+SLF4J + Logback, JUnit 5 + Mockito, Apache POI 5.5, Spring Security Crypto 7.1 (só o bcrypt), JavaFX 21.0.13
+(linha LTS, plugin `org.openjfx.javafxplugin` 0.1.0). Sem Spring Boot nem JPA (JDBC puro).
 
 ## 2. Como rodar
 
@@ -33,8 +34,12 @@ py -3.13 -m venv .motor
 .motor/Scripts/python -m pip install https://github.com/LDTLuis/modulo-calculo-api/releases/download/v1.0.1/damiq_calc-1.0.1-py3-none-any.whl
 
 ./gradlew build                 # compila, testa (inclusive com o motor real) e verifica a arquitetura
-./gradlew :inicializacao:run    # sobe o aplicativo
+./gradlew :inicializacao:run    # sobe o back e abre a janela (tela Entrar)
 ```
+
+- **Demonstração:** [`docs/demonstracao/`](demonstracao/README.md) tem uma barragem de teste, três usuários (senha
+  `Demo2026damiq`), a configuração de monitoramento e dois CSV (um normal, outro que dispara alerta), com o passo a
+  passo para rodar numa pasta temporária.
 
 - `DAMIQ_MOTOR_OBRIGATORIO=true` faz os testes de integração falharem (em vez de serem pulados) sem o motor —
   é assim no CI.
@@ -60,7 +65,7 @@ forem violadas.
 | `aplicacao` | Casos de uso e portas (interfaces) | `dominio` (+ SLF4J) |
 | `infraestrutura` | Adapters: motor (ProcessBuilder), SQLite (JDBC/Flyway), arquivos, CSV/XLSX | `aplicacao`, `dominio` |
 | `inicializacao` | Spring Context (`ConfiguracaoAplicacao`), `DamiqDesktop` (main), ouvintes de eventos | todos |
-| `ui` | JavaFX (Pedro): por enquanto só a estrutura de pastas por área (`comum`, `acesso`, `principal`, `painel`, `notificacao`, `emergencia`, `calculo`, `auditoria`, `administracao`); padrão visão FXML + controlador + modelo da tela, descrito em `ui/README.md` | só `aplicacao` |
+| `ui` | JavaFX (Pedro): pastas por área (`comum`, `acesso`, `principal`, `painel`, `notificacao`, `emergencia`, `calculo`, `auditoria`, `administracao`); padrão visão FXML + controlador + modelo da tela, descrito em `ui/README.md`. Prontas: Entrar, Trocar senha, janela principal e painel | só `aplicacao` |
 
 Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; convenções em
 `build-logic/src/main/kotlin/damiq.java.gradle.kts`.
@@ -82,6 +87,7 @@ Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; con
 | Monitoramento (dashboard) | `ConsultarMonitoramento`: `situacao` (último processamento; por instrumento a última leitura, o alerta em andamento — o que termina na última leitura — e a notificação aberta mais grave; notificações abertas por severidade), `serie` (leituras com as marcações do motor, lacunas e alertas de um instrumento num `Periodo`) e `alertas` (histórico do período, mais recentes primeiro); porta `RepositorioMonitoramento` | RF-05 |
 | Cálculos de engenharia | `ConsultarCatalogoCalculos` (catálogo do motor, guardado em memória), `ExecutarCalculo` (critérios da configuração vigente; grava todo cálculo bem-sucedido; gráfico na pasta `graficos/calculos/<barragem>/<uuid>`; entradas recusadas voltam com um erro por campo e nada é gravado), `ConsultarCalculos` (histórico, cálculo completo, `baixarGrafico`); `MotorCalculo.listarCalculos`/`calcular` com `ContratoCalculo`; permissão `EXECUTAR_CALCULOS` (padrão do engenheiro e do administrador, liberável para o técnico) | RF-04 |
 | Auditoria | Gatilhos do banco gravam em `auditoria` toda alteração, exclusão lógica, restauração e exclusão física (teste) das 16 tabelas, com antes → depois só dos campos que mudaram (senha nunca gravada); `RepositorioAuditoria.registrarAcesso` grava os eventos de acesso (`Entrar`, `TrocarSenha`, `DesbloquearUsuario`), inclusive login desconhecido; `ConsultarAuditoria` (`listar` com `FiltroAuditoria` por período, tabela, registro, responsável e operação; `historico` de um registro); permissão `CONSULTAR_AUDITORIA` (administrador; liberável só para o engenheiro); `LimparDadosTeste` apaga também a auditoria de teste | RF-12 |
+| Interface (JavaFX) | Telas Entrar e Trocar senha (`ui/acesso`), janela principal com menu por permissão (`ui/principal`; só o Painel ativo), painel de monitoramento com série do instrumento em gráfico e importação de leituras em segundo plano (`ui/painel`); peças comuns em `ui/comum` (`Navegador`, `SegundoPlano`, `Mensagens`, `Formatos`, `Avisos`, `AplicativoDamiq`); controladores criados pelo Spring (`ConfiguracaoInterface`, escopo protótipo); dados de demonstração em `docs/demonstracao` | RF-09 |
 | Emergência do PAE | `GerirEmergencia` (`declarar`, `alterarNivel`, `encerrar`; emite os formulários do PAE cap. 11 com `DocumentosPae`, em nome de quem emitiu: mensagem de notificação a cada declaração ou mudança de nível, declarações de início e encerramento nos níveis 2 e 3), `RegistrarAcionamentos` (`acionar`, `confirmarRecebimento`), `ConsultarEmergencias` (`aberta`, `listar`, `buscar`, com quem acionar e pendências: contato não acionado, recebimento não confirmado, nova comunicação atrasada); permissões `GERIR_EMERGENCIA` (engenheiro, administrador) e `REGISTRAR_ACIONAMENTOS` (todos); a `situacao()` do dashboard mostra a emergência aberta | RF-06, RF-08 |
 
 Eventos (Spring Events, síncronos): `MedicoesProcessadas` → `OuvinteNotificacoes` → `NotificarAlertas` →
@@ -89,7 +95,8 @@ Eventos (Spring Events, síncronos): `MedicoesProcessadas` → `OuvinteNotificac
 notificação.
 
 Inicialização (`DamiqDesktop`): sobe o contexto (Flyway migra o banco) → `SincronizarBarragens` → `SincronizarUsuarios` →
-`VerificarCompatibilidadeMotor` → `NotificarAlertas.executarPendentes`.
+`VerificarCompatibilidadeMotor` → `AtualizarConfiguracao` de cada barragem do aparelho (só com o motor disponível) →
+`NotificarAlertas.executarPendentes` → abre a janela JavaFX (`AplicativoDamiq.abrir`), que bloqueia até ser fechada.
 
 ### Banco (migrações em `infraestrutura/src/main/resources/db/migracao`)
 
@@ -208,15 +215,15 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 
 | Requisito | Situação |
 |---|---|
-| RF-01 Autenticação e perfis | **Back pronto**: cópia dos usuários da Central, entrada com bcrypt, bloqueio, troca de senha, sessão na barragem do usuário, permissões por perfil, conferidas em todos os casos de uso chamados pela interface. Falta a tela |
+| RF-01 Autenticação e perfis | **Back pronto**: cópia dos usuários da Central, entrada com bcrypt, bloqueio, troca de senha, sessão na barragem do usuário, permissões por perfil, conferidas em todos os casos de uso chamados pela interface. **Telas Entrar e Trocar senha prontas**; menu por permissão |
 | RF-02 Barragens | **Cópia do cadastro da Central** pronta (#10), com contatos do PAE (#12). Faltam estruturas, ZAS, instrumentos detalhados |
-| RF-03 Medições | Processamento (#6) e importação CSV/XLSX (#7) prontos. Falta digitação (tela) e exclusão de medição |
+| RF-03 Medições | Processamento (#6) e importação CSV/XLSX (#7) prontos, **importação pela tela do painel**. Falta digitação (tela) e exclusão de medição |
 | RF-04 Cálculos | **Back pronto**: `processar_lote`, catálogo e execução dos 32 cálculos, com histórico por barragem e gráfico para baixar. Falta a tela |
-| RF-05 Monitoramento/histórico | **Consultas prontas**: situação atual da barragem, série de um instrumento por período e histórico de alertas. Falta a tela (dashboard, RF-09) |
+| RF-05 Monitoramento/histórico | **Consultas prontas**: situação atual da barragem, série de um instrumento por período e histórico de alertas. Situação e série já aparecem no painel; falta a tela do histórico de alertas |
 | RF-06 Alertas e notificações | **Back pronto**: notificação no app, quem acionar por nível do PAE, declaração da emergência com os formulários do PAE e registro dos acionamentos e confirmações. Falta a tela e o envio automático (e-mail/SMS), se exigido |
 | RF-07 Relatórios PDF | Não iniciado (OpenPDF; motor gera gráficos com `opcoes.graficos`) |
 | RF-08 Incidentes | **Parcial**: emergências do PAE registradas do início ao encerramento, com documentos e acionamentos. Falta o relatório de encerramento (art. 32, com o RF-07) e incidentes fora do PAE, se houver |
-| RF-09 Dashboard | Não iniciado (UI) |
+| RF-09 Dashboard | **Parcial**: painel com nível de resposta, situação da barragem, último processamento, notificações abertas por severidade, emergência aberta, instrumentos com a última leitura e cor pela situação, e série do instrumento (7/30/90 dias) com limites e leituras em alerta. Falta a atualização em tempo real (`NotificacaoEmitida`) e o histórico de alertas |
 | RF-10 Exportação CSV/XLSX | Não iniciado |
 | RF-11 Backup/restauração | Não iniciado |
 | RF-12 Logs e auditoria | **Back pronto**: tabela de auditoria (alterações e exclusões com antes → depois, eventos de acesso) e consulta. Falta a tela e o envio ao servidor da Central |
@@ -234,11 +241,16 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
   conflito quando dois aparelhos alteram a mesma notificação.
 - **Banco criptografado**: o documento de requisitos fala em "Local Encrypted DB"; se exigido, trocar o driver
   por SQLCipher (`sqlite-jdbc-crypt`) sem mudar o esquema. Contatos (LGPD) reforçam a questão.
-- **JavaFX no mesmo repositório (`ui/`)**: estrutura de pastas criada; primeira tela (Entrar + Painel) em seguida; combinar o padrão com o Pedro.
+- **Telas restantes (`ui/`)**: notificações, emergência do PAE, cálculos, auditoria e administração; avisos em tempo real
+  pela `NotificacaoEmitida`; revisão do layout pelo Pedro (o CSS atual é um padrão simples).
 - **Issue no motor**: completar o `resposta.schema.json` (campos de `processar_lote` ausentes).
 - Empacotamento do motor no instalador (issue #14 do motor).
 
 **Técnicas**
+- O seletor de arquivos da importação é a janela nativa do sistema: os testes automáticos cobrem os modelos das
+  telas, não a janela (o CI do Ubuntu não tem tela).
+- A janela JavaFX roda pelo classpath (aviso "Unsupported JavaFX configuration" no log); o instalador pode passar a
+  usar o module path.
 - `historico-por-instrumento` fixo (48): ler `anomalia.janela_leituras`/`sensor_travado.leituras_consecutivas`
   da configuração.
 - Versão do motor não é gravada no processamento (já é gravada nos cálculos, `calculo.versao_motor`).
@@ -259,6 +271,7 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 
 ## 8. Próximos passos sugeridos
 
-1. **Sincronização com o servidor da Central** (decisão 12), quando a API existir, inclusive da auditoria.
-2. **Relatórios PDF** (RF-07, inclusive o relatório de encerramento de emergência) e **exportação** (RF-10).
-3. **Cópia de segurança e restauração** (RF-11).
+1. **Próximas telas** (notificações com reconhecimento e quem acionar, emergência do PAE) e avisos em tempo real no painel.
+2. **Sincronização com o servidor da Central** (decisão 12), quando a API existir, inclusive da auditoria.
+3. **Relatórios PDF** (RF-07, inclusive o relatório de encerramento de emergência) e **exportação** (RF-10).
+4. **Cópia de segurança e restauração** (RF-11).
