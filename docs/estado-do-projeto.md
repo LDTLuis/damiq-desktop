@@ -1,6 +1,6 @@
 # DAMIQ Desktop — estado do projeto e guia para continuar
 
-Registro de 01/10/2026, atualizado até as primeiras telas JavaFX (03/12/2026). Ponto de partida para continuar o desenvolvimento do back do
+Registro de 01/10/2026, atualizado até o redesign da Visão geral (03/12/2026). Ponto de partida para continuar o desenvolvimento do back do
 Desktop em outra conversa: o que existe, as decisões tomadas, como trabalhar e o que falta.
 
 > **Para iniciar uma nova conversa:** peça para ler este arquivo e o
@@ -23,7 +23,7 @@ Desktop em outra conversa: o que existe, as decisões tomadas, como trabalhar e 
 | Documentação acadêmica (requisitos, casos de uso, modelo e dicionário de dados) | [Claude Docs](https://claude.ai/code/artifact/bfbfa91b-8d11-4cd8-877c-f2870c2b2446); atualizar quando uma entrega mudar requisitos, casos de uso ou o banco |
 
 **Stack:** Java 21, Gradle 9.8 (wrapper), Spring Context + Spring Events, SQLite JDBC + Flyway 13, Jackson 3,
-SLF4J + Logback, JUnit 5 + Mockito, Apache POI 5.5, Spring Security Crypto 7.1 (só o bcrypt), JavaFX 21.0.13
+SLF4J + Logback, JUnit 5 + Mockito, Apache POI 5.5, Spring Security Crypto 7.1 (só o bcrypt), JavaFX 21.0.13, fontes IBM Plex (OFL)
 (linha LTS, plugin `org.openjfx.javafxplugin` 0.1.0). Sem Spring Boot nem JPA (JDBC puro).
 
 ## 2. Como rodar
@@ -87,7 +87,7 @@ Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; con
 | Monitoramento (dashboard) | `ConsultarMonitoramento`: `situacao` (último processamento; por instrumento a última leitura, o alerta em andamento — o que termina na última leitura — e a notificação aberta mais grave; notificações abertas por severidade), `serie` (leituras com as marcações do motor, lacunas e alertas de um instrumento num `Periodo`) e `alertas` (histórico do período, mais recentes primeiro); porta `RepositorioMonitoramento` | RF-05 |
 | Cálculos de engenharia | `ConsultarCatalogoCalculos` (catálogo do motor, guardado em memória), `ExecutarCalculo` (critérios da configuração vigente; grava todo cálculo bem-sucedido; gráfico na pasta `graficos/calculos/<barragem>/<uuid>`; entradas recusadas voltam com um erro por campo e nada é gravado), `ConsultarCalculos` (histórico, cálculo completo, `baixarGrafico`); `MotorCalculo.listarCalculos`/`calcular` com `ContratoCalculo`; permissão `EXECUTAR_CALCULOS` (padrão do engenheiro e do administrador, liberável para o técnico) | RF-04 |
 | Auditoria | Gatilhos do banco gravam em `auditoria` toda alteração, exclusão lógica, restauração e exclusão física (teste) das 16 tabelas, com antes → depois só dos campos que mudaram (senha nunca gravada); `RepositorioAuditoria.registrarAcesso` grava os eventos de acesso (`Entrar`, `TrocarSenha`, `DesbloquearUsuario`), inclusive login desconhecido; `ConsultarAuditoria` (`listar` com `FiltroAuditoria` por período, tabela, registro, responsável e operação; `historico` de um registro); permissão `CONSULTAR_AUDITORIA` (administrador; liberável só para o engenheiro); `LimparDadosTeste` apaga também a auditoria de teste | RF-12 |
-| Interface (JavaFX) | Telas Entrar e Trocar senha (`ui/acesso`), janela principal com menu por permissão (`ui/principal`; só o Painel ativo), painel de monitoramento com série do instrumento em gráfico e importação de leituras em segundo plano (`ui/painel`); peças comuns em `ui/comum` (`Navegador`, `SegundoPlano`, `Mensagens`, `Formatos`, `Avisos`, `AplicativoDamiq`); controladores criados pelo Spring (`ConfiguracaoInterface`, escopo protótipo); dados de demonstração em `docs/demonstracao` | RF-09 |
+| Interface (JavaFX) | Linguagem visual "bancada técnica" (paleta Grafite + Turquesa; tokens em `estilos/tema-escuro.css`, padrão, e `tema-claro.css`; componentes em `damiq.css`; IBM Plex Sans e Mono). Telas: Entrar e Trocar senha (`ui/acesso`, troca também pelo menu do usuário); janela principal (`ui/principal`) com barra de contexto (barragem, nível do PAE escrito, menu do usuário), trilho de módulos por permissão (só Visão geral e Configurações ativas) e barra de status (motor, banco local, barragem de teste, fuso); Visão geral (`ui/painel`) com faixa de situação, tabela de instrumentos, série 7/30/90 dias com limites e símbolos de estado, últimos cálculos, "Requer atenção" recolhível e importação; Configurações › Aparência (`ui/configuracao`, tema guardado no aparelho). Peças comuns em `ui/comum`; controladores criados pelo Spring (`ConfiguracaoInterface`); dados de demonstração em `docs/demonstracao` | RF-09 |
 | Emergência do PAE | `GerirEmergencia` (`declarar`, `alterarNivel`, `encerrar`; emite os formulários do PAE cap. 11 com `DocumentosPae`, em nome de quem emitiu: mensagem de notificação a cada declaração ou mudança de nível, declarações de início e encerramento nos níveis 2 e 3), `RegistrarAcionamentos` (`acionar`, `confirmarRecebimento`), `ConsultarEmergencias` (`aberta`, `listar`, `buscar`, com quem acionar e pendências: contato não acionado, recebimento não confirmado, nova comunicação atrasada); permissões `GERIR_EMERGENCIA` (engenheiro, administrador) e `REGISTRAR_ACIONAMENTOS` (todos); a `situacao()` do dashboard mostra a emergência aberta | RF-06, RF-08 |
 
 Eventos (Spring Events, síncronos): `MedicoesProcessadas` → `OuvinteNotificacoes` → `NotificarAlertas` →
@@ -193,6 +193,17 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
       menos dados expostos se o aparelho for perdido). A Central sabe quais são por um **cadastro de aparelhos**
       (cada aparelho com as suas barragens; um aparelho perdido pode ser desativado lá);
     - **dados de teste não sobem** para a Central: ficam no aparelho e somem na limpeza.
+20. **Interface: linguagem visual "bancada técnica"** (decidido em 03/12/2026, a partir do briefing de redesign):
+    - nada de painel genérico (menu largo + cabeçalho + grade de cartões, selos coloridos, gradientes): linhas finas,
+      tabelas técnicas, números em monoespaçada; paleta **Grafite + Turquesa**, tema **escuro por padrão**, claro em
+      Configurações (guardado no aparelho);
+    - estado sempre com **símbolo e texto** (● normal, ▲ aviso, ◆ alerta, ■ crítico); o **nível do PAE é sempre escrito**
+      (o nível 1 é verde e já é emergência, então verde ≠ normal no PAE); a cor de identidade só marca seleção e ação;
+    - a barragem continua vindo do usuário (sem seleção na tela); **pontos de análise e vista gráfica da barragem são
+      área futura** (dependem de a Central publicar geometria e posição dos instrumentos) e não aparecem;
+    - trilho com só os módulos que existem no back (Visão geral, Notificações, Emergência, Cálculos, Auditoria,
+      Administração, por permissão) e Configurações no pé; histórico vira aba das telas; o redesign segue em entregas
+      separadas (Visão geral primeiro; depois Notificações, Emergência, Cálculos, Auditoria/Administração).
 
 ## 5. Como trabalhamos
 
@@ -223,7 +234,7 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 | RF-06 Alertas e notificações | **Back pronto**: notificação no app, quem acionar por nível do PAE, declaração da emergência com os formulários do PAE e registro dos acionamentos e confirmações. Falta a tela e o envio automático (e-mail/SMS), se exigido |
 | RF-07 Relatórios PDF | Não iniciado (OpenPDF; motor gera gráficos com `opcoes.graficos`) |
 | RF-08 Incidentes | **Parcial**: emergências do PAE registradas do início ao encerramento, com documentos e acionamentos. Falta o relatório de encerramento (art. 32, com o RF-07) e incidentes fora do PAE, se houver |
-| RF-09 Dashboard | **Parcial**: painel com nível de resposta, situação da barragem, último processamento, notificações abertas por severidade, emergência aberta, instrumentos com a última leitura e cor pela situação, e série do instrumento (7/30/90 dias) com limites e leituras em alerta. Falta a atualização em tempo real (`NotificacaoEmitida`) e o histórico de alertas |
+| RF-09 Dashboard | **Parcial**: Visão geral com nível de resposta do PAE, estado da barragem e dos dados, notificações abertas por severidade (e a lista em "Requer atenção"), último processamento, emergência aberta, instrumentos com a última leitura e o estado, série do instrumento (7/30/90 dias) com limites e leituras em alerta, últimos cálculos. Falta a atualização em tempo real (`NotificacaoEmitida`) e o histórico de alertas |
 | RF-10 Exportação CSV/XLSX | Não iniciado |
 | RF-11 Backup/restauração | Não iniciado |
 | RF-12 Logs e auditoria | **Back pronto**: tabela de auditoria (alterações e exclusões com antes → depois, eventos de acesso) e consulta. Falta a tela e o envio ao servidor da Central |

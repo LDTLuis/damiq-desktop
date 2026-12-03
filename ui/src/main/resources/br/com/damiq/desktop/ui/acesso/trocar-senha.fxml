@@ -34,7 +34,7 @@
         <HBox spacing="12" alignment="CENTER_LEFT">
             <Button fx:id="botaoTrocar" text="Trocar senha" defaultButton="true" onAction="#trocar"
                     styleClass="botao-principal"/>
-            <Button text="Sair" cancelButton="true" onAction="#sair"/>
+            <Button fx:id="botaoSair" text="Sair" cancelButton="true" onAction="#sair"/>
             <ProgressIndicator fx:id="indicador" prefWidth="24" prefHeight="24"/>
         </HBox>
     </VBox>

@@ -12,6 +12,7 @@ import br.com.damiq.desktop.aplicacao.usuario.FalhaFonteUsuariosException;
 import br.com.damiq.desktop.aplicacao.usuario.Sessao;
 import br.com.damiq.desktop.aplicacao.usuario.SincronizarUsuarios;
 import br.com.damiq.desktop.ui.comum.AplicativoDamiq;
+import br.com.damiq.desktop.ui.comum.EstadoAplicativo;
 import br.com.damiq.desktop.ui.comum.Navegador;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,10 +54,13 @@ public final class DamiqDesktop {
             LOG.warn("Cadastro de usuários não sincronizado; usando a cópia local: {}", e.getMessage());
         }
         boolean motorDisponivel = true;
+        var estado = contexto.getBeanProvider(EstadoAplicativo.class);
         try {
-            contexto.getBean(VerificarCompatibilidadeMotor.class).executar();
+            var info = contexto.getBean(VerificarCompatibilidadeMotor.class).executar();
+            estado.ifAvailable(e -> e.motorDisponivel(info.versaoMotor()));
         } catch (FalhaMotorException e) {
             motorDisponivel = false;
+            estado.ifAvailable(EstadoAplicativo::motorIndisponivel);
             LOG.error("Motor de cálculo indisponível: {}", e.getMessage());
         }
         // a configuração publicada é validada no motor antes de valer: sem motor, fica a vigente

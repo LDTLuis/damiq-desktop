@@ -1,248 +1,550 @@
 /*
- * Estilo padrão do DAMIQ Desktop: simples e limpo, sem biblioteca externa. As cores de situação seguem o PAE
- * (verde, amarelo, laranja/vermelho). O layout definitivo será revisto pelo front (Pedro).
+ * DAMIQ Desktop · linguagem visual "bancada técnica" (paleta Grafite + Turquesa).
+ * As cores vêm dos tokens do tema (tema-escuro.css ou tema-claro.css), carregado antes deste arquivo.
+ * Regras: linhas finas em vez de cartões; números, códigos e datas em IBM Plex Mono; estado sempre com símbolo e
+ * texto (● ▲ ◆ ■); o nível do PAE sempre escrito; a cor de identidade só para seleção e ação principal.
  */
 
 .root {
-    -damiq-primaria: #1f4e79;
-    -damiq-primaria-escura: #163a5b;
-    -damiq-fundo: #f3f5f8;
-    -damiq-borda: #d8dee6;
-    -damiq-texto: #1f2933;
-    -damiq-texto-suave: #5b6b7b;
-    -damiq-ok: #2e7d32;
-    -damiq-aviso: #c79100;
-    -damiq-alerta: #e65100;
-    -damiq-critico: #c62828;
-    -fx-font-family: "Segoe UI", "Ubuntu", "Helvetica Neue", sans-serif;
+    -fx-font-family: "IBM Plex Sans";
     -fx-font-size: 13px;
-    -fx-text-fill: -damiq-texto;
-    -fx-background-color: -damiq-fundo;
+    -fx-background-color: -d-fundo;
+    -fx-text-fill: -d-texto;
+    -fx-accent: -d-identidade;
+    -fx-focus-color: -d-identidade;
+    -fx-faint-focus-color: transparent;
+    -fx-base: -d-painel;
+    -fx-background: -d-fundo;
+    -fx-control-inner-background: -d-painel;
+    -fx-text-base-color: -d-texto;
+    -fx-text-background-color: -d-texto;
+    -fx-mark-color: -d-identidade;
+}
+
+.label, .text {
+    -fx-text-fill: -d-texto;
+}
+
+.mono {
+    -fx-font-family: "IBM Plex Mono";
+}
+
+.secundario { -fx-text-fill: -d-texto-sec; }
+.fraco { -fx-text-fill: -d-texto-fraco; -fx-font-size: 11px; }
+
+/* ---------- Botões e campos (altura 28 px, raio 4 px) ---------- */
+
+.button, .toggle-button, .menu-button {
+    -fx-background-color: transparent;
+    -fx-border-color: -d-linha;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-text-fill: -d-texto;
+    -fx-padding: 5 12 5 12;
+    -fx-cursor: hand;
+}
+
+.button:hover, .toggle-button:hover, .menu-button:hover {
+    -fx-background-color: -d-elevado;
+}
+
+.button:disabled {
+    -fx-opacity: 0.45;
+}
+
+.botao-principal {
+    -fx-background-color: -d-identidade;
+    -fx-border-color: transparent;
+    -fx-text-fill: -d-sobre-identidade;
+    -fx-font-weight: bold;
+}
+
+.botao-principal:hover {
+    -fx-background-color: derive(-d-identidade, -8%);
+}
+
+.text-field, .password-field {
+    -fx-background-color: -d-painel;
+    -fx-border-color: -d-linha;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-text-fill: -d-texto;
+    -fx-prompt-text-fill: -d-texto-fraco;
+    -fx-padding: 6 8 6 8;
+}
+
+.text-field:focused, .password-field:focused {
+    -fx-border-color: -d-identidade;
+}
+
+.hyperlink {
+    -fx-text-fill: -d-identidade;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.tooltip {
+    -fx-background-color: -d-elevado;
+    -fx-text-fill: -d-texto;
+    -fx-font-family: "IBM Plex Mono";
+    -fx-font-size: 11px;
+    -fx-background-radius: 3;
+    -fx-border-color: -d-linha;
+    -fx-border-radius: 3;
+}
+
+.progress-indicator {
+    -fx-progress-color: -d-identidade;
+}
+
+.scroll-pane, .scroll-pane > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
 }
 
 /* ---------- Acesso (Entrar, Trocar senha) ---------- */
 
 .fundo-acesso {
-    -fx-background-color: linear-gradient(to bottom right, #1f4e79, #2f6f9f);
+    -fx-background-color: -d-fundo;
 }
 
 .cartao-acesso {
-    -fx-background-color: white;
-    -fx-background-radius: 10;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 18, 0, 0, 4);
+    -fx-background-color: -d-painel;
+    -fx-border-color: -d-linha;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
 }
 
 .marca {
-    -fx-font-size: 30px;
+    -fx-font-size: 22px;
     -fx-font-weight: bold;
-    -fx-text-fill: -damiq-primaria;
 }
 
 .titulo {
-    -fx-font-size: 22px;
+    -fx-font-size: 17px;
     -fx-font-weight: bold;
-    -fx-text-fill: -damiq-primaria;
 }
 
-.subtitulo {
-    -fx-text-fill: -damiq-texto-suave;
-}
-
-.dica {
-    -fx-text-fill: -damiq-texto-suave;
-    -fx-font-size: 12px;
-}
+.subtitulo { -fx-text-fill: -d-texto-sec; }
+.dica { -fx-text-fill: -d-texto-sec; -fx-font-size: 12px; }
 
 .mensagem-erro {
-    -fx-text-fill: -damiq-critico;
-    -fx-background-color: #fdecea;
+    -fx-text-fill: -d-critico;
+    -fx-background-color: -d-erro-fundo;
     -fx-background-radius: 4;
     -fx-padding: 8;
     -fx-max-width: infinity;
 }
 
-.botao-principal {
-    -fx-background-color: -damiq-primaria;
-    -fx-text-fill: white;
-    -fx-font-weight: bold;
-    -fx-background-radius: 4;
-    -fx-padding: 7 16;
-    -fx-cursor: hand;
-}
-
-.botao-principal:hover {
-    -fx-background-color: -damiq-primaria-escura;
+.marca-logo {
+    -fx-fill: transparent;
+    -fx-stroke: -d-identidade;
+    -fx-stroke-width: 1.8;
 }
 
 /* ---------- Janela principal ---------- */
 
-.cabecalho {
-    -fx-background-color: -damiq-primaria;
+.barra-contexto {
+    -fx-background-color: -d-painel;
+    -fx-border-color: transparent transparent -d-linha transparent;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
 }
 
-.marca-cabecalho {
-    -fx-text-fill: white;
-    -fx-font-size: 20px;
+.marca-nome {
     -fx-font-weight: bold;
+    -fx-font-size: 13px;
 }
 
-.barragem-cabecalho {
-    -fx-text-fill: white;
-    -fx-font-size: 15px;
+.separador-vertical {
+    -fx-background-color: -d-linha;
+    -fx-min-width: 1px;
+    -fx-pref-width: 1px;
+    -fx-max-width: 1px;
+    -fx-pref-height: 18px;
+    -fx-max-height: 18px;
 }
+
+.barragem-nome { -fx-font-weight: bold; }
 
 .marca-teste {
-    -fx-background-color: #ffca28;
-    -fx-text-fill: #3e2723;
-    -fx-font-weight: bold;
+    -fx-font-family: "IBM Plex Mono";
     -fx-font-size: 11px;
-    -fx-padding: 2 8;
-    -fx-background-radius: 10;
+    -fx-text-fill: -d-aviso;
 }
 
-.usuario-cabecalho {
-    -fx-text-fill: #dbe7f3;
-}
-
-.botao-sair {
-    -fx-background-color: transparent;
-    -fx-border-color: #dbe7f3;
-    -fx-border-radius: 4;
-    -fx-text-fill: white;
-    -fx-cursor: hand;
-}
-
-.menu-lateral {
-    -fx-background-color: white;
-    -fx-border-color: transparent -damiq-borda transparent transparent;
-}
-
-.item-menu {
-    -fx-background-color: transparent;
-    -fx-alignment: center-left;
-    -fx-padding: 9 12;
-    -fx-background-radius: 4;
-    -fx-cursor: hand;
-}
-
-.item-menu:hover {
-    -fx-background-color: #eaf1f8;
-}
-
-.item-menu-selecionado {
-    -fx-background-color: #dbe7f3;
-    -fx-text-fill: -damiq-primaria;
-    -fx-font-weight: bold;
-}
-
-.item-menu:disabled {
-    -fx-opacity: 0.45;
-}
-
-/* ---------- Painel ---------- */
-
-.cartao {
-    -fx-background-color: white;
-    -fx-background-radius: 8;
-    -fx-border-color: -damiq-borda;
-    -fx-border-radius: 8;
-    -fx-padding: 14;
-}
-
-.cartao-titulo {
-    -fx-text-fill: -damiq-texto-suave;
+.pae-rotulo {
+    -fx-font-family: "IBM Plex Mono";
     -fx-font-size: 12px;
+    -fx-text-fill: -d-texto-sec;
 }
 
-.cartao-valor {
-    -fx-font-size: 14px;
-}
-
-.secao-titulo {
-    -fx-font-size: 15px;
+.pae-texto {
+    -fx-font-family: "IBM Plex Mono";
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
 
-.status {
-    -fx-text-fill: -damiq-texto-suave;
+.pae-quadrado {
+    -fx-min-width: 10px; -fx-min-height: 10px; -fx-max-width: 10px; -fx-max-height: 10px;
+    -fx-background-color: -d-texto-fraco;
 }
 
-.selo-nivel, .selo-situacao {
-    -fx-font-size: 16px;
-    -fx-font-weight: bold;
-    -fx-padding: 4 12;
-    -fx-background-radius: 14;
-    -fx-text-fill: white;
-    -fx-background-color: #90a4ae;
+.pae-0 { -fx-background-color: -d-ok; }
+.pae-1 { -fx-background-color: -d-pae-verde; }
+.pae-2 { -fx-background-color: -d-pae-amarelo; }
+.pae-3 { -fx-background-color: -d-pae-vermelho; }
+
+.menu-usuario {
+    -fx-border-color: transparent;
 }
 
-.nivel-0, .selo-situacao.severidade-ok { -fx-background-color: -damiq-ok; }
-.nivel-1 { -fx-background-color: #43a047; }
-.nivel-2, .selo-situacao.severidade-aviso { -fx-background-color: -damiq-aviso; }
-.selo-situacao.severidade-alerta { -fx-background-color: -damiq-alerta; }
-.nivel-3, .selo-situacao.severidade-critico { -fx-background-color: -damiq-critico; }
-
-.contador {
-    -fx-font-size: 22px;
-    -fx-font-weight: bold;
+.menu-usuario:showing {
+    -fx-border-color: -d-linha;
 }
 
-.contador-critico { -fx-text-fill: -damiq-critico; }
-.contador-alerta { -fx-text-fill: -damiq-alerta; }
-.contador-aviso { -fx-text-fill: -damiq-aviso; }
+.context-menu {
+    -fx-background-color: -d-elevado;
+    -fx-border-color: -d-linha;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-padding: 4;
+}
 
-.contador-rotulo {
+.menu-item {
+    -fx-background-color: transparent;
+    -fx-padding: 6 10 6 10;
+}
+
+.menu-item .label { -fx-text-fill: -d-texto; }
+
+.menu-item:focused {
+    -fx-background-color: -d-selecao;
+}
+
+.trilho {
+    -fx-background-color: -d-painel;
+    -fx-border-color: transparent -d-linha transparent transparent;
+    -fx-padding: 10 6 6 6;
+    -fx-spacing: 4;
+    -fx-min-width: 92px;
+    -fx-pref-width: 92px;
+}
+
+.item-trilho {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 8 2 7 2;
     -fx-font-size: 11px;
-    -fx-text-fill: -damiq-texto-suave;
+    -fx-content-display: top;
+    -fx-graphic-text-gap: 4;
+    -fx-max-width: infinity;
+    -fx-alignment: center;
 }
 
-.faixa-emergencia {
-    -fx-background-color: -damiq-critico;
-    -fx-text-fill: white;
+.item-trilho:hover { -fx-background-color: -d-elevado; }
+
+.item-trilho .icone {
+    -fx-fill: transparent;
+    -fx-stroke: -d-texto;
+    -fx-stroke-width: 1.6;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.item-trilho-ativo {
+    -fx-background-color: -d-selecao;
+    -fx-text-fill: -d-identidade;
+}
+
+.item-trilho-ativo .icone { -fx-stroke: -d-identidade; }
+
+.item-trilho-rodape {
+    -fx-border-color: -d-linha-suave transparent transparent transparent;
+    -fx-border-radius: 0;
+}
+
+.contador-trilho {
+    -fx-font-family: "IBM Plex Mono";
+    -fx-font-size: 10px;
+    -fx-text-fill: -d-alerta;
+}
+
+.barra-status {
+    -fx-background-color: -d-painel;
+    -fx-border-color: -d-linha transparent transparent transparent;
+    -fx-min-height: 26px;
+    -fx-pref-height: 26px;
+    -fx-padding: 0 14 0 14;
+    -fx-spacing: 18;
+}
+
+.barra-status .label {
+    -fx-font-family: "IBM Plex Mono";
+    -fx-font-size: 11px;
+    -fx-text-fill: -d-texto-sec;
+}
+
+.barra-status .status-aviso { -fx-text-fill: -d-aviso; }
+.barra-status .status-ok { -fx-text-fill: -d-ok; }
+.barra-status .status-erro { -fx-text-fill: -d-critico; }
+
+/* ---------- Visão geral ---------- */
+
+.titulo-area {
+    -fx-font-size: 17px;
     -fx-font-weight: bold;
-    -fx-padding: 10 14;
-    -fx-background-radius: 6;
 }
 
-/* Linhas da tabela pela situação do instrumento */
-.table-row-cell.linha-aviso { -fx-background-color: #fff8e1; }
-.table-row-cell.linha-alerta { -fx-background-color: #fff0e6; }
-.table-row-cell.linha-critico { -fx-background-color: #fdecea; }
-.table-row-cell:selected { -fx-background-color: #cfe0f1; }
-.table-row-cell .table-cell { -fx-text-fill: -damiq-texto; }
+.titulo-secao {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
 
-.table-cell.selo-ok { -fx-text-fill: -damiq-ok; -fx-font-weight: bold; }
-.table-cell.selo-aviso { -fx-text-fill: -damiq-aviso; -fx-font-weight: bold; }
-.table-cell.selo-alerta { -fx-text-fill: -damiq-alerta; -fx-font-weight: bold; }
-.table-cell.selo-critico { -fx-text-fill: -damiq-critico; -fx-font-weight: bold; }
+.faixa-situacao {
+    -fx-border-color: -d-linha transparent -d-linha transparent;
+}
+
+.bloco-situacao {
+    -fx-padding: 12 16 12 16;
+    -fx-spacing: 4;
+    -fx-border-color: transparent transparent transparent -d-linha;
+}
+
+.bloco-situacao-primeiro {
+    -fx-padding: 12 16 12 0;
+    -fx-border-color: transparent;
+}
+
+.rotulo-bloco { -fx-font-size: 11px; -fx-text-fill: -d-texto-sec; }
+.valor-bloco { -fx-font-size: 18px; -fx-font-weight: bold; }
+.valor-mono { -fx-font-family: "IBM Plex Mono"; -fx-font-size: 15px; }
+
+.estado-ok { -fx-text-fill: -d-ok; }
+.estado-aviso { -fx-text-fill: -d-aviso; }
+.estado-alerta { -fx-text-fill: -d-alerta; }
+.estado-critico { -fx-text-fill: -d-critico; }
+.estado-sem { -fx-text-fill: -d-texto-sec; }
+
+.contador-severidade {
+    -fx-font-family: "IBM Plex Mono";
+    -fx-font-size: 15px;
+}
+
+/* Tabela técnica: linhas finas, sem grade vertical, números alinhados à direita */
+.tabela-tecnica {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-table-cell-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.tabela-tecnica .column-header-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -d-linha transparent;
+}
+
+.tabela-tecnica .column-header, .tabela-tecnica .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-size: 28px;
+}
+
+.tabela-tecnica .column-header .label {
+    -fx-text-fill: -d-texto-sec;
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+    -fx-alignment: center-left;
+}
+
+.tabela-tecnica .column-header.numero .label { -fx-alignment: center-right; }
+
+.tabela-tecnica .table-row-cell {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -d-linha-suave transparent;
+    -fx-cell-size: 34px;
+}
+
+.tabela-tecnica .table-row-cell:hover { -fx-background-color: -d-elevado; }
+.tabela-tecnica .table-row-cell:selected { -fx-background-color: -d-selecao; }
+
+.tabela-tecnica .table-cell {
+    -fx-text-fill: -d-texto;
+    -fx-padding: 0 8 0 8;
+    -fx-border-color: transparent;
+    -fx-alignment: center-left;
+}
+.tabela-tecnica .table-cell.mono { -fx-font-family: "IBM Plex Mono"; }
+.tabela-tecnica .table-cell.numero { -fx-alignment: center-right; -fx-font-family: "IBM Plex Mono"; }
+.tabela-tecnica .table-cell.sec { -fx-text-fill: -d-texto-sec; }
+.tabela-tecnica .table-cell.marca-selecao { -fx-text-fill: -d-identidade; -fx-alignment: center; }
+.tabela-tecnica .table-cell.estado-ok { -fx-text-fill: -d-ok; }
+.tabela-tecnica .table-cell.estado-aviso { -fx-text-fill: -d-aviso; }
+.tabela-tecnica .table-cell.estado-alerta { -fx-text-fill: -d-alerta; }
+.tabela-tecnica .table-cell.estado-critico { -fx-text-fill: -d-critico; }
+
+.tabela-tecnica .placeholder .label { -fx-text-fill: -d-texto-sec; }
+
+/* Seletor de período */
+.botao-periodo {
+    -fx-font-family: "IBM Plex Mono";
+    -fx-font-size: 11px;
+    -fx-padding: 3 9 3 9;
+    -fx-border-radius: 0;
+    -fx-background-radius: 0;
+    -fx-text-fill: -d-texto-sec;
+}
+
+.botao-periodo:selected {
+    -fx-background-color: -d-elevado;
+    -fx-text-fill: -d-texto;
+}
 
 /* Gráfico da série */
-.grafico-serie .chart-plot-background {
-    -fx-background-color: white;
+.grafico-serie {
+    -fx-padding: 4 0 0 0;
 }
 
+.grafico-serie .chart-plot-background { -fx-background-color: transparent; }
+.grafico-serie .chart-vertical-grid-lines { -fx-stroke: transparent; }
+.grafico-serie .chart-horizontal-grid-lines { -fx-stroke: -d-linha-suave; }
+.grafico-serie .chart-alternative-row-fill { -fx-fill: transparent; }
+.grafico-serie .chart-horizontal-zero-line, .grafico-serie .chart-vertical-zero-line { -fx-stroke: transparent; }
+
+.grafico-serie .axis {
+    -fx-tick-label-fill: -d-texto-sec;
+    -fx-tick-label-font-family: "IBM Plex Mono";
+    -fx-tick-label-font-size: 10.5px;
+    -fx-tick-mark-stroke: transparent;
+}
+
+.grafico-serie .axis-label {
+    -fx-text-fill: -d-texto-sec;
+    -fx-font-size: 10.5px;
+}
+
+.grafico-serie .axis:bottom { -fx-border-color: -d-linha transparent transparent transparent; }
+.grafico-serie .axis:left { -fx-border-color: transparent; }
+
 .grafico-serie .chart-series-line.linha-leituras {
-    -fx-stroke: -damiq-primaria;
-    -fx-stroke-width: 2px;
+    -fx-stroke: -d-serie;
+    -fx-stroke-width: 1.8px;
 }
 
 .grafico-serie .chart-series-line.linha-limite {
-    -fx-stroke-width: 1.5px;
-    -fx-stroke-dash-array: 8 5;
+    -fx-stroke-width: 1.2px;
+    -fx-stroke-dash-array: 6 4;
 }
 
-.grafico-serie .chart-series-line.linha-limite-aviso { -fx-stroke: -damiq-aviso; }
-.grafico-serie .chart-series-line.linha-limite-alerta { -fx-stroke: -damiq-alerta; }
-.grafico-serie .chart-series-line.linha-limite-critico { -fx-stroke: -damiq-critico; }
+.grafico-serie .chart-series-line.linha-limite-aviso { -fx-stroke: -d-aviso; }
+.grafico-serie .chart-series-line.linha-limite-alerta { -fx-stroke: -d-alerta; }
+.grafico-serie .chart-series-line.linha-limite-critico { -fx-stroke: -d-critico; }
 
-/* o gráfico também põe "chart-line-symbol default-colorN" nas marcas: o seletor precisa ser mais específico */
-.grafico-serie .chart-line-symbol.ponto {
-    -fx-background-radius: 5;
-    -fx-padding: 3;
-    -fx-background-color: -damiq-primaria;
+/* As marcas recebem "chart-line-symbol" do gráfico: os seletores incluem essa classe para vencer o padrão */
+.grafico-serie .chart-line-symbol.ponto-leitura {
+    -fx-background-color: transparent;
     -fx-background-insets: 0;
+    -fx-padding: 4;
 }
 
-.grafico-serie .chart-line-symbol.ponto-aviso { -fx-background-color: -damiq-aviso; -fx-padding: 5; }
-.grafico-serie .chart-line-symbol.ponto-alerta { -fx-background-color: -damiq-alerta; -fx-padding: 5; }
-.grafico-serie .chart-line-symbol.ponto-critico { -fx-background-color: -damiq-critico; -fx-padding: 5; }
+.grafico-serie .chart-line-symbol.ponto-leitura:hover {
+    -fx-background-color: -d-serie;
+    -fx-background-radius: 4;
+    -fx-padding: 3;
+}
+
+.grafico-serie .chart-line-symbol.marcador {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-font-size: 12px;
+}
+
+.grafico-serie .chart-line-symbol.marcador-aviso { -fx-text-fill: -d-aviso; }
+.grafico-serie .chart-line-symbol.marcador-alerta { -fx-text-fill: -d-alerta; -fx-font-size: 13px; }
+.grafico-serie .chart-line-symbol.marcador-critico { -fx-text-fill: -d-critico; }
+
+.legenda-limites { -fx-font-size: 11px; }
+.legenda-aviso { -fx-text-fill: -d-aviso; }
+.legenda-alerta { -fx-text-fill: -d-alerta; }
+.legenda-critico { -fx-text-fill: -d-critico; }
+
+.lista-secao {
+    -fx-border-color: -d-linha transparent transparent transparent;
+}
+
+.linha-lista {
+    -fx-padding: 9 0 9 0;
+    -fx-spacing: 4;
+    -fx-border-color: transparent transparent -d-linha-suave transparent;
+}
+
+.estado-vazio {
+    -fx-padding: 12 0 12 0;
+    -fx-text-fill: -d-texto-sec;
+}
+
+/* Painel lateral "Requer atenção" (recolhe para a direita) */
+.painel-atencao {
+    -fx-background-color: -d-painel;
+    -fx-border-color: transparent transparent transparent -d-linha;
+    -fx-padding: 14 18 14 18;
+    -fx-spacing: 6;
+    -fx-min-width: 300px;
+    -fx-pref-width: 340px;
+    -fx-max-width: 380px;
+}
+
+.faixa-atencao {
+    -fx-background-color: -d-painel;
+    -fx-border-color: transparent transparent transparent -d-linha;
+    -fx-min-width: 44px;
+    -fx-pref-width: 44px;
+    -fx-max-width: 44px;
+}
+
+.cabecalho-atencao {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 4 0 4 0;
+}
+
+.botao-faixa-atencao {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 14 0 14 0;
+    -fx-max-width: infinity;
+}
+
+.icone-linha {
+    -fx-fill: transparent;
+    -fx-stroke: -d-texto-sec;
+    -fx-stroke-width: 2;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.icone-sino {
+    -fx-fill: transparent;
+    -fx-stroke: -d-alerta;
+    -fx-stroke-width: 1.8;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+/* Configurações */
+.opcao-tema {
+    -fx-padding: 10 4 10 4;
+    -fx-border-color: transparent transparent -d-linha-suave transparent;
+}
+
+.radio-button .radio {
+    -fx-background-color: transparent;
+    -fx-border-color: -d-texto-fraco;
+    -fx-border-radius: 1em;
+    -fx-background-radius: 1em;
+}
+
+.radio-button:selected .radio { -fx-border-color: -d-identidade; }
+.radio-button .dot { -fx-background-color: transparent; }
+.radio-button:selected .dot { -fx-background-color: -d-identidade; }

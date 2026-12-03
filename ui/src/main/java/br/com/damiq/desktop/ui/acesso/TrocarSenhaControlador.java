@@ -46,6 +46,9 @@ public final class TrocarSenhaControlador {
     @FXML
     private ProgressIndicator indicador;
 
+    @FXML
+    private Button botaoSair;
+
     public TrocarSenhaControlador(
             TrocarSenha trocarSenha, Sessao sessao, Navegador navegador, SegundoPlano segundoPlano, Mensagens mensagens) {
         this.trocarSenha = Validacao.obrigatorio(trocarSenha, "trocar senha");
@@ -67,7 +70,17 @@ public final class TrocarSenhaControlador {
                 .and(campoConfirmacao.textProperty().isNotEmpty()));
         botaoTrocar.disableProperty().bind(modelo.podeTrocar().not());
         indicador.visibleProperty().bind(modelo.ocupadoProperty());
+        if (!obrigatoria()) {
+            // pedida pelo menu do usuário: desistir volta à janela principal, sem sair do sistema
+            botaoSair.setText("Cancelar");
+            sessao.usuario().ifPresent(usuario -> modelo.voluntaria(usuario.nome()));
+        }
         Platform.runLater(campoAtual::requestFocus);
+    }
+
+    /** Troca exigida pelo cadastro: até trocar, só resta sair. */
+    private boolean obrigatoria() {
+        return sessao.usuario().map(u -> u.trocarSenha()).orElse(true);
     }
 
     @FXML
@@ -111,9 +124,16 @@ public final class TrocarSenhaControlador {
                 });
     }
 
-    /** Desiste da troca: a sessão é encerrada e a tela volta para Entrar. */
+    /**
+     * Desiste da troca: se ela é obrigatória, a sessão é encerrada e a tela volta para Entrar; se foi pedida pelo
+     * menu do usuário, volta à janela principal.
+     */
     @FXML
     private void sair() {
+        if (!obrigatoria() && sessao.usuario().isPresent()) {
+            navegador.irParaPrincipal();
+            return;
+        }
         sessao.encerrar();
         navegador.irParaEntrar();
     }

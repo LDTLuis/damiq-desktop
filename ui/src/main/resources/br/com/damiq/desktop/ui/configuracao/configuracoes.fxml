@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Configurações. Controlador: ConfiguracoesControlador -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="br.com.damiq.desktop.ui.configuracao.ConfiguracoesControlador"
+      spacing="6" maxWidth="640" alignment="TOP_LEFT" StackPane.alignment="TOP_LEFT">
+    <padding><Insets top="14" right="20" bottom="20" left="20"/></padding>
+    <fx:define><ToggleGroup fx:id="grupoTema"/></fx:define>
+    <Label text="Configurações" styleClass="titulo-area">
+        <VBox.margin><Insets bottom="10"/></VBox.margin>
+    </Label>
+    <Label text="Aparência" styleClass="titulo-secao"/>
+    <Label text="Vale para este aparelho e fica guardado para o próximo acesso." styleClass="dica"/>
+    <VBox styleClass="lista-secao">
+        <VBox.margin><Insets top="6"/></VBox.margin>
+        <RadioButton fx:id="opcaoEscuro" text="Escuro (padrão)" toggleGroup="$grupoTema" styleClass="opcao-tema" maxWidth="Infinity"/>
+        <RadioButton fx:id="opcaoClaro" text="Claro · para ambientes muito iluminados" toggleGroup="$grupoTema" styleClass="opcao-tema" maxWidth="Infinity"/>
+    </VBox>
+</VBox>

@@ -45,7 +45,8 @@ class ConfiguracaoInterfaceTest {
     void controladoresSaoCriadosPeloSpringACadaTela() {
         try (var contexto = contexto()) {
             for (var tipo : new Class<?>[] {
-                EntrarControlador.class, TrocarSenhaControlador.class, PrincipalControlador.class, PainelControlador.class
+                EntrarControlador.class, TrocarSenhaControlador.class, PrincipalControlador.class, PainelControlador.class,
+                br.com.damiq.desktop.ui.configuracao.ConfiguracoesControlador.class
             }) {
                 assertNotSame(contexto.getBean(tipo), contexto.getBean(tipo), tipo.getSimpleName() + " deve ser protótipo");
             }

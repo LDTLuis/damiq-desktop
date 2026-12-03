@@ -19,6 +19,8 @@ class FormatosTest {
         assertEquals("02/12/2026 14:30", formatos.dataHora(Instant.parse("2026-12-02T17:30:00Z")));
         assertEquals("02/12/2026 14:30", formatos.dataHora(OffsetDateTime.parse("2026-12-02T17:30:00Z")));
         assertEquals("02/12 14:30", formatos.dataHoraCurta(Instant.parse("2026-12-02T17:30:00Z")));
+        // 01:30 UTC ainda é dia 01 em Brasília
+        assertEquals("01/12", formatos.dia(Instant.parse("2026-12-02T01:30:00Z")));
         assertEquals("", formatos.dataHora((Instant) null));
     }
 
