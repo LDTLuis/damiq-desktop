@@ -3,7 +3,9 @@
 Adaptador de entrada da arquitetura hexagonal: as telas chamam os **casos de uso** do módulo `aplicacao` e
 nada mais. A tarefa `verificarArquitetura` quebra o build se o `ui` depender de outro módulo. O que cada caso de
 uso recebe, devolve, quem pode chamar e que erros dá está no doc
-[DAMIQ Desktop — Funções e endpoints](https://claude.ai/artifact/ADY3KDv2VVz6tuFPTsJw3D).
+[DAMIQ Desktop — Funções e endpoints](https://claude.ai/artifact/ADY3KDv2VVz6tuFPTsJw3D). O guia completo do
+front, com o registro do que muda a cada entrega, é o
+[DAMIQ Desktop — Guia do front](https://claude.ai/artifact/8osLAAZpbXRrxH5J9U31tB).
 
 ## Pastas
 
