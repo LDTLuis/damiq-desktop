@@ -3,33 +3,74 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
 
-<!-- Janela principal. Controlador: PrincipalControlador -->
+<!-- Janela principal: barra de contexto, trilho de módulos, conteúdo e barra de status. Controlador: PrincipalControlador -->
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="br.com.damiq.desktop.ui.principal.PrincipalControlador"
-            prefWidth="1280" prefHeight="800">
+            prefWidth="1440" prefHeight="900">
     <top>
-        <HBox styleClass="cabecalho" spacing="16" alignment="CENTER_LEFT">
-            <padding><Insets top="10" right="20" bottom="10" left="20"/></padding>
-            <Label text="DAMIQ" styleClass="marca-cabecalho"/>
-            <Label fx:id="rotuloBarragem" styleClass="barragem-cabecalho"/>
+        <HBox styleClass="barra-contexto" spacing="14" alignment="CENTER_LEFT">
+            <padding><Insets left="14" right="10"/></padding>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <SVGPath content="M1 15h20M4 15 8 2h4l6 13M12.5 6h4M14 10h3.5" styleClass="marca-logo"/>
+                <Label text="D A M I Q" styleClass="marca-nome"/>
+            </HBox>
+            <Region styleClass="separador-vertical"/>
+            <Label fx:id="rotuloBarragem" styleClass="barragem-nome"/>
             <Label fx:id="marcaTeste" text="TESTE" styleClass="marca-teste"/>
+            <Region styleClass="separador-vertical"/>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="PAE" styleClass="pae-rotulo"/>
+                <Region fx:id="quadradoPae" styleClass="pae-quadrado"/>
+                <Label fx:id="rotuloPae" styleClass="pae-texto"/>
+            </HBox>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="rotuloUsuario" styleClass="usuario-cabecalho"/>
-            <Button text="Sair" onAction="#sair" styleClass="botao-sair"/>
+            <MenuButton fx:id="menuUsuario" styleClass="menu-usuario">
+                <items>
+                    <MenuItem fx:id="itemIdentificacao" disable="true"/>
+                    <MenuItem text="Trocar senha…" onAction="#trocarSenha"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem text="Sair" onAction="#sair"/>
+                </items>
+            </MenuButton>
         </HBox>
     </top>
     <left>
-        <VBox fx:id="menu" styleClass="menu-lateral" spacing="4" prefWidth="210">
-            <padding><Insets top="16" right="10" bottom="16" left="10"/></padding>
-        </VBox>
+        <VBox fx:id="trilho" styleClass="trilho"/>
     </left>
     <center>
-        <StackPane fx:id="conteudo" styleClass="conteudo"/>
+        <StackPane fx:id="conteudo"/>
     </center>
+    <bottom>
+        <VBox>
+            <HBox fx:id="barraStatus" styleClass="barra-status" alignment="CENTER_LEFT">
+                <Label fx:id="statusMotor"/>
+                <Label text="banco local"/>
+                <Label fx:id="statusTeste" text="barragem de teste: os dados gerados podem ser apagados" styleClass="status-aviso"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="statusFuso"/>
+                <Button onAction="#alternarBarraStatus" styleClass="botao-alca-status">
+                    <graphic><SVGPath content="M6 9l6 6 6-6" styleClass="icone-linha" scaleX="0.55" scaleY="0.55"/></graphic>
+                    <tooltip><Tooltip text="Esconder a barra de status"/></tooltip>
+                </Button>
+            </HBox>
+            <!-- barra escondida: sobra a alça com a seta para mostrá-la de novo -->
+            <HBox fx:id="alcaStatus" styleClass="alca-status" alignment="CENTER_RIGHT">
+                <Button onAction="#alternarBarraStatus" styleClass="botao-alca-status">
+                    <graphic><SVGPath content="M18 15l-6-6-6 6" styleClass="icone-linha" scaleX="0.55" scaleY="0.55"/></graphic>
+                    <tooltip><Tooltip text="Mostrar a barra de status"/></tooltip>
+                </Button>
+            </HBox>
+        </VBox>
+    </bottom>
 </BorderPane>

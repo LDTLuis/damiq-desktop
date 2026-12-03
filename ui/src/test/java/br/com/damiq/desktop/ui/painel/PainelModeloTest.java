@@ -45,10 +45,13 @@ class PainelModeloTest {
         modelo.aplicarSituacao(new SituacaoBarragem(Exemplos.BARRAGEM, null, null, List.of(), Map.of()));
 
         assertEquals("Sem processamento", modelo.nivelRespostaProperty().get());
-        assertEquals("nivel-sem", modelo.nivelRespostaEstiloProperty().get());
-        assertEquals("Sem dados", modelo.situacaoGeralProperty().get());
-        assertEquals("Nenhuma leitura processada ainda", modelo.ultimoProcessamentoProperty().get());
-        assertTrue(modelo.semLeiturasProperty().get());
+        assertNull(modelo.nivelPaeProperty().get());
+        assertEquals("– Sem dados", modelo.estadoBarragemProperty().get());
+        assertEquals("estado-sem", modelo.estadoBarragemEstiloProperty().get());
+        assertEquals("nenhuma leitura processada", modelo.estadoDadosProperty().get());
+        assertEquals("—", modelo.ultimoProcessamentoProperty().get());
+        assertEquals("nenhum instrumento com leitura", modelo.resumoInstrumentosProperty().get());
+        assertTrue(modelo.instrumentos().isEmpty());
         assertEquals("", modelo.emergenciaProperty().get());
     }
 
@@ -70,10 +73,14 @@ class PainelModeloTest {
                 Map.of(Severidade.ALERTA, 1, Severidade.AVISO, 2)));
 
         assertEquals("Nível 2 – amarelo", modelo.nivelRespostaProperty().get());
-        assertEquals("nivel-2", modelo.nivelRespostaEstiloProperty().get());
-        assertEquals("Alerta", modelo.situacaoGeralProperty().get());
-        assertEquals("severidade-alerta", modelo.situacaoGeralEstiloProperty().get());
-        assertEquals("03/12/2026 00:08 · 2-subida-pressao-alerta.csv", modelo.ultimoProcessamentoProperty().get());
+        assertEquals(2, modelo.nivelPaeProperty().get());
+        assertEquals("◆ Alerta", modelo.estadoBarragemProperty().get());
+        assertEquals("estado-alerta", modelo.estadoBarragemEstiloProperty().get());
+        assertEquals("dados: ▲ aviso", modelo.estadoDadosProperty().get());
+        assertEquals("03/12/2026 00:08", modelo.ultimoProcessamentoProperty().get());
+        assertEquals("2-subida-pressao-alerta.csv", modelo.origemProcessamentoProperty().get());
+        assertEquals("2 com leitura · ordenados por código", modelo.resumoInstrumentosProperty().get());
+        assertEquals(3, modelo.totalNotificacoes());
         assertEquals(0, modelo.notificacoesCriticasProperty().get());
         assertEquals(1, modelo.notificacoesAlertaProperty().get());
         assertEquals(2, modelo.notificacoesAvisoProperty().get());
@@ -81,11 +88,58 @@ class PainelModeloTest {
                 modelo.emergenciaProperty().get());
 
         assertEquals(List.of(
-                new LinhaInstrumento("NV-01", "Nível", "746,32 m", "02/12/2026 18:00", Severidade.AVISO,
-                        "Aviso (leitura suspeita)", true),
-                new LinhaInstrumento("PZ-01", "Pressão", "225,55 kPa", "02/12/2026 18:00", Severidade.ALERTA, "Alerta", false)),
+                new LinhaInstrumento("NV-01", "Nível", "746,32", "m", "02/12/2026 18:00", Severidade.AVISO,
+                        "▲ Aviso · leitura suspeita", true),
+                new LinhaInstrumento("PZ-01", "Pressão", "225,55", "kPa", "02/12/2026 18:00", Severidade.ALERTA,
+                        "◆ Alerta", false)),
                 modelo.instrumentos());
-        assertFalse(modelo.semLeiturasProperty().get());
+    }
+
+    @Test
+    void notificacoesAbertasMaisGravesPrimeiro() {
+        var aviso = notificacao(1, Severidade.AVISO, "Leitura destoa", 1, "2026-12-03T03:08:00Z");
+        var alerta = notificacao(2, Severidade.ALERTA, "Pressão acima do limite", 3, "2026-12-03T03:00:00Z");
+
+        modelo.aplicarNotificacoes(List.of(aviso, alerta));
+
+        assertEquals(List.of(
+                new LinhaNotificacao(Severidade.ALERTA, "◆ Alerta", "PZ-01", "03/12 00:00",
+                        "Pressão acima do limite (3 ocorrências)"),
+                new LinhaNotificacao(Severidade.AVISO, "▲ Aviso", "PZ-01", "03/12 00:08", "Leitura destoa")),
+                modelo.notificacoes());
+    }
+
+    @Test
+    void ultimosCincoCalculosMaisRecentesPrimeiro() {
+        var calculos = new java.util.ArrayList<br.com.damiq.desktop.aplicacao.calculo.ResumoCalculo>();
+        for (int i = 1; i <= 7; i++) {
+            calculos.add(new br.com.damiq.desktop.aplicacao.calculo.ResumoCalculo(i, "hidrologia.c" + i, "Cálculo " + i,
+                    Instant.parse("2026-12-0" + i + "T12:00:00Z"), "eng.demo", Severidade.OK, false));
+        }
+
+        modelo.aplicarCalculos(calculos);
+
+        assertEquals(PainelModelo.ULTIMOS_CALCULOS, modelo.calculos().size());
+        assertEquals(new LinhaCalculo("07/12/2026 09:00", "Cálculo 7", Severidade.OK, "● Normal", "eng.demo"),
+                modelo.calculos().getFirst());
+        assertEquals("Cálculo 3", modelo.calculos().getLast().titulo());
+    }
+
+    @Test
+    void painelRequerAtencaoRecolhe() {
+        assertTrue(modelo.atencaoAbertaProperty().get(), "começa aberto");
+        modelo.alternarAtencao();
+        assertFalse(modelo.atencaoAbertaProperty().get());
+        modelo.alternarAtencao();
+        assertTrue(modelo.atencaoAbertaProperty().get());
+    }
+
+    private static br.com.damiq.desktop.aplicacao.notificacao.Notificacao notificacao(
+            long id, Severidade severidade, String mensagem, int ocorrencias, String atualizada) {
+        return new br.com.damiq.desktop.aplicacao.notificacao.Notificacao(id, Exemplos.BARRAGEM, Exemplos.PZ01,
+                br.com.damiq.desktop.dominio.alerta.TipoAlerta.LIMITE, br.com.damiq.desktop.dominio.alerta.CategoriaAlerta.SEGURANCA,
+                severidade, mensagem, false, 2, ocorrencias, Instant.parse("2026-12-02T12:00:00Z"), Instant.parse(atualizada),
+                null);
     }
 
     @Test
@@ -116,7 +170,7 @@ class PainelModeloTest {
         modelo.aplicarSerie(new SerieInstrumento(new Instrumento(Exemplos.PZ01, TipoMedicao.PRESSAO), periodo, pontos,
                 List.of(lacuna), alertas));
 
-        assertEquals("PZ-01 · Pressão (kPa)", modelo.tituloSerieProperty().get());
+        assertEquals("PZ-01 · pressão", modelo.tituloSerieProperty().get());
         assertEquals("kPa", modelo.unidadeSerieProperty().get());
         assertEquals(periodo, modelo.periodoSerieProperty().get());
         assertEquals(List.of(Severidade.OK, Severidade.AVISO, Severidade.ALERTA, Severidade.ALERTA),

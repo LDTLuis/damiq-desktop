@@ -4,6 +4,8 @@ import br.com.damiq.desktop.dominio.Validacao;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.function.Function;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -11,21 +13,28 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 
 /**
- * Troca as telas na janela do aplicativo. Os controladores são criados pela fábrica recebida da
- * {@code inicializacao} (o Spring entrega cada controlador com os seus casos de uso); o {@code ui} não conhece o
- * Spring.
+ * Troca as telas na janela do aplicativo e aplica o tema (tokens de cor + estilo dos componentes). Os controladores
+ * são criados pela fábrica recebida da {@code inicializacao} (o Spring entrega cada controlador com os seus casos de
+ * uso); o {@code ui} não conhece o Spring.
  */
 public final class Navegador {
 
     private static final String RAIZ = "/br/com/damiq/desktop/ui/";
-    private static final String ESTILO = RAIZ + "estilos/damiq.css";
+    private static final String ESTILO_COMPONENTES = "estilos/damiq.css";
 
     private final Function<Class<?>, Object> fabricaControladores;
+    private final PreferenciasInterface preferencias;
+    private final ObjectProperty<Tema> tema = new SimpleObjectProperty<>();
     private Stage janela;
 
-    /** @param fabricaControladores cria o controlador de uma classe, com as dependências já entregues */
-    public Navegador(Function<Class<?>, Object> fabricaControladores) {
+    /**
+     * @param fabricaControladores cria o controlador de uma classe, com as dependências já entregues
+     * @param preferencias onde o tema escolhido fica guardado para o próximo acesso
+     */
+    public Navegador(Function<Class<?>, Object> fabricaControladores, PreferenciasInterface preferencias) {
         this.fabricaControladores = Validacao.obrigatorio(fabricaControladores, "fábrica de controladores");
+        this.preferencias = Validacao.obrigatorio(preferencias, "preferências");
+        this.tema.set(preferencias.tema());
     }
 
     void iniciar(Stage janela) {
@@ -36,17 +45,31 @@ public final class Navegador {
         return janela;
     }
 
+    /** Tema em uso; a tela de Configurações observa e altera. */
+    public ObjectProperty<Tema> temaProperty() {
+        return tema;
+    }
+
+    /** Aplica o tema na tela aberta e o guarda para o próximo acesso. */
+    public void aplicarTema(Tema novo) {
+        tema.set(Validacao.obrigatorio(novo, "tema"));
+        preferencias.guardarTema(novo);
+        if (janela != null && janela.getScene() != null) {
+            aplicarEstilos(janela.getScene());
+        }
+    }
+
     /** Tela de entrada; usada ao abrir o aplicativo e ao sair. */
     public void irParaEntrar() {
         mostrar("acesso/entrar.fxml", false);
     }
 
-    /** Troca de senha obrigatória, logo depois de entrar. */
+    /** Troca de senha: obrigatória logo depois de entrar, ou pedida pelo menu do usuário. */
     public void irParaTrocarSenha() {
         mostrar("acesso/trocar-senha.fxml", false);
     }
 
-    /** Janela principal (cabeçalho, menu e painel). */
+    /** Janela principal (barra de contexto, trilho de módulos, conteúdo e barra de status). */
     public void irParaPrincipal() {
         mostrar("principal/principal.fxml", true);
     }
@@ -75,7 +98,7 @@ public final class Navegador {
             throw new IllegalStateException("A janela do aplicativo ainda não foi aberta");
         }
         var cena = new Scene(carregar(caminho));
-        cena.getStylesheets().add(Navegador.class.getResource(ESTILO).toExternalForm());
+        aplicarEstilos(cena);
         janela.setScene(cena);
         if (maximizada) {
             janela.setMinWidth(1024);
@@ -88,5 +111,20 @@ public final class Navegador {
             janela.sizeToScene();
             janela.centerOnScreen();
         }
+    }
+
+    /** Tokens do tema primeiro; os componentes usam as cores pelo nome (-d-fundo, -d-identidade...). */
+    private void aplicarEstilos(Scene cena) {
+        cena.getStylesheets().setAll(
+                recurso(tema.get().folhaDeEstilo()),
+                recurso(ESTILO_COMPONENTES));
+    }
+
+    private static String recurso(String caminho) {
+        var url = Navegador.class.getResource(RAIZ + caminho);
+        if (url == null) {
+            throw new IllegalStateException("Folha de estilo não encontrada: " + caminho);
+        }
+        return url.toExternalForm();
     }
 }

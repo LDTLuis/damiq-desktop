@@ -1,10 +1,12 @@
 package br.com.damiq.desktop.ui.painel;
 
+import br.com.damiq.desktop.aplicacao.calculo.ResumoCalculo;
 import br.com.damiq.desktop.aplicacao.importacao.ResultadoImportacao;
 import br.com.damiq.desktop.aplicacao.monitoramento.EstadoInstrumento;
 import br.com.damiq.desktop.aplicacao.monitoramento.Periodo;
 import br.com.damiq.desktop.aplicacao.monitoramento.SerieInstrumento;
 import br.com.damiq.desktop.aplicacao.monitoramento.SituacaoBarragem;
+import br.com.damiq.desktop.aplicacao.notificacao.Notificacao;
 import br.com.damiq.desktop.dominio.Validacao;
 import br.com.damiq.desktop.dominio.alerta.Alerta;
 import br.com.damiq.desktop.dominio.alerta.Severidade;
@@ -29,28 +31,33 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
 /**
- * Estado do painel de monitoramento (RF-09): situação da barragem, instrumentos, série do instrumento escolhido e
- * importação de leituras. Recebe os resultados dos casos de uso e os transforma nos textos e listas da tela.
+ * Estado da Visão geral (RF-09): faixa de situação da barragem, instrumentos, série do instrumento escolhido,
+ * últimos cálculos, notificações abertas ("Requer atenção") e importação de leituras. Recebe os resultados dos
+ * casos de uso e os transforma nos textos e listas da tela.
  */
 public final class PainelModelo {
 
     /** Períodos oferecidos para a série, em dias. */
     public static final List<Integer> PERIODOS_DIAS = List.of(7, 30, 90);
     public static final int PERIODO_PADRAO_DIAS = 30;
+    /** Quantos cálculos recentes a Visão geral mostra. */
+    public static final int ULTIMOS_CALCULOS = 5;
 
     private final Formatos formatos;
 
+    private final ObjectProperty<Integer> nivelPae = new SimpleObjectProperty<>();
     private final StringProperty nivelResposta = new SimpleStringProperty("");
-    private final StringProperty nivelRespostaEstilo = new SimpleStringProperty("nivel-sem");
-    private final StringProperty situacaoGeral = new SimpleStringProperty("");
-    private final StringProperty situacaoGeralEstilo = new SimpleStringProperty("severidade-sem");
+    private final StringProperty estadoBarragem = new SimpleStringProperty("");
+    private final StringProperty estadoBarragemEstilo = new SimpleStringProperty("estado-sem");
+    private final StringProperty estadoDados = new SimpleStringProperty("");
     private final StringProperty ultimoProcessamento = new SimpleStringProperty("");
+    private final StringProperty origemProcessamento = new SimpleStringProperty("");
     private final StringProperty emergencia = new SimpleStringProperty("");
     private final IntegerProperty notificacoesCriticas = new SimpleIntegerProperty();
     private final IntegerProperty notificacoesAlerta = new SimpleIntegerProperty();
     private final IntegerProperty notificacoesAviso = new SimpleIntegerProperty();
     private final ObservableList<LinhaInstrumento> instrumentos = FXCollections.observableArrayList();
-    private final BooleanProperty semLeituras = new SimpleBooleanProperty(true);
+    private final StringProperty resumoInstrumentos = new SimpleStringProperty("");
 
     private final ObjectProperty<Integer> periodoDias = new SimpleObjectProperty<>(PERIODO_PADRAO_DIAS);
     private final StringProperty tituloSerie = new SimpleStringProperty("Escolha um instrumento");
@@ -60,6 +67,10 @@ public final class PainelModelo {
     private final ObservableList<PontoGrafico> pontos = FXCollections.observableArrayList();
     private final ObservableList<LimiteGrafico> limites = FXCollections.observableArrayList();
 
+    private final ObservableList<LinhaCalculo> calculos = FXCollections.observableArrayList();
+    private final ObservableList<LinhaNotificacao> notificacoes = FXCollections.observableArrayList();
+    private final BooleanProperty atencaoAberta = new SimpleBooleanProperty(true);
+
     private final BooleanProperty podeImportar = new SimpleBooleanProperty(false);
     private final BooleanProperty ocupado = new SimpleBooleanProperty(false);
     private final StringProperty statusOperacao = new SimpleStringProperty("");
@@ -68,30 +79,33 @@ public final class PainelModelo {
         this.formatos = Validacao.obrigatorio(formatos, "formatos");
     }
 
-    /** Preenche o topo e a lista de instrumentos com a situação atual da barragem. */
+    /** Preenche a faixa de situação e a tabela de instrumentos com a situação atual da barragem. */
     public void aplicarSituacao(SituacaoBarragem situacao) {
         var processamento = situacao.ultimoProcessamentoOpcional();
         if (processamento.isPresent()) {
             var ultimo = processamento.get();
+            nivelPae.set(ultimo.nivelResposta());
             nivelResposta.set(formatos.nivelResposta(ultimo.nivelResposta()));
-            nivelRespostaEstilo.set("nivel-" + ultimo.nivelResposta());
-            var origem = ultimo.arquivo() == null || ultimo.arquivo().isBlank()
+            estadoDados.set("dados: " + formatos.estado(ultimo.statusDados()).toLowerCase(Locale.ROOT));
+            ultimoProcessamento.set(formatos.dataHora(ultimo.executadoEm()));
+            origemProcessamento.set(ultimo.arquivo() == null || ultimo.arquivo().isBlank()
                     ? "leituras digitadas"
-                    : ultimo.arquivo();
-            ultimoProcessamento.set(formatos.dataHora(ultimo.executadoEm()) + " · " + origem);
+                    : ultimo.arquivo());
         } else {
+            nivelPae.set(null);
             nivelResposta.set("Sem processamento");
-            nivelRespostaEstilo.set("nivel-sem");
-            ultimoProcessamento.set("Nenhuma leitura processada ainda");
+            estadoDados.set("nenhuma leitura processada");
+            ultimoProcessamento.set("—");
+            origemProcessamento.set("importe um arquivo de leituras");
         }
 
         if (processamento.isEmpty() && situacao.instrumentos().isEmpty()) {
-            situacaoGeral.set("Sem dados");
-            situacaoGeralEstilo.set("severidade-sem");
+            estadoBarragem.set("– Sem dados");
+            estadoBarragemEstilo.set("estado-sem");
         } else {
             var geral = situacao.severidadeGeral();
-            situacaoGeral.set(formatos.severidade(geral));
-            situacaoGeralEstilo.set(Formatos.estilo(geral));
+            estadoBarragem.set(formatos.estado(geral));
+            estadoBarragemEstilo.set(estilo(geral));
         }
 
         var abertas = situacao.notificacoesAbertas();
@@ -105,21 +119,54 @@ public final class PainelModelo {
                 .orElse(""));
 
         instrumentos.setAll(situacao.instrumentos().stream().map(this::linha).toList());
-        semLeituras.set(instrumentos.isEmpty());
+        resumoInstrumentos.set(instrumentos.isEmpty()
+                ? "nenhum instrumento com leitura"
+                : quantidade(instrumentos.size(), "com leitura", "com leitura") + " · ordenados por código");
     }
 
     private LinhaInstrumento linha(EstadoInstrumento estado) {
         var leitura = estado.ultimaLeitura();
         var situacao = Severidade.maisGrave(List.of(estado.severidadeAtual(), estado.notificacaoAberta()));
-        var texto = formatos.severidade(situacao) + (estado.leituraSuspeita() ? " (leitura suspeita)" : "");
+        var texto = formatos.estado(situacao) + (estado.leituraSuspeita() ? " · leitura suspeita" : "");
         return new LinhaInstrumento(
                 estado.instrumento().codigo().valor(),
                 formatos.tipoMedicao(estado.instrumento().tipo()),
-                formatos.valor(leitura.valor(), leitura.unidade()),
+                formatos.numero(leitura.valor()),
+                leitura.unidade(),
                 formatos.dataHora(leitura.momento()),
                 situacao,
                 texto,
                 estado.leituraSuspeita());
+    }
+
+    /** Notificações abertas, as mais graves primeiro e, entre iguais, as mais recentes. */
+    public void aplicarNotificacoes(List<Notificacao> abertas) {
+        notificacoes.setAll(abertas.stream()
+                .sorted(Comparator.comparing(Notificacao::severidade).reversed()
+                        .thenComparing(Notificacao::atualizadaEm, Comparator.reverseOrder()))
+                .map(n -> new LinhaNotificacao(
+                        n.severidade(),
+                        formatos.estado(n.severidade()),
+                        n.instrumento().valor(),
+                        formatos.dataHoraCurta(n.atualizadaEm()),
+                        n.ocorrencias() > 1 ? n.mensagem() + " (" + n.ocorrencias() + " ocorrências)" : n.mensagem()))
+                .toList());
+    }
+
+    /** Os {@value #ULTIMOS_CALCULOS} cálculos mais recentes da barragem. */
+    public void aplicarCalculos(List<ResumoCalculo> registrados) {
+        calculos.setAll(registrados.stream()
+                .sorted(Comparator.comparing(ResumoCalculo::executadoEm).reversed())
+                .limit(ULTIMOS_CALCULOS)
+                .map(c -> new LinhaCalculo(
+                        formatos.dataHora(c.executadoEm()), c.titulo(), c.status(), formatos.estado(c.status()),
+                        c.executadoPor()))
+                .toList());
+    }
+
+    /** Recolhe ou abre o painel "Requer atenção". */
+    public void alternarAtencao() {
+        atencaoAberta.set(!atencaoAberta.get());
     }
 
     /** Período da série: os últimos {@code periodoDias} dias até {@code agora}. */
@@ -131,7 +178,7 @@ public final class PainelModelo {
     public void aplicarSerie(SerieInstrumento serie) {
         var codigo = serie.instrumento().codigo().valor();
         var unidade = serie.instrumento().tipo().unidadeCanonica();
-        tituloSerie.set(codigo + " · " + formatos.tipoMedicao(serie.instrumento().tipo()) + " (" + unidade + ")");
+        tituloSerie.set(codigo + " · " + formatos.tipoMedicao(serie.instrumento().tipo()).toLowerCase(Locale.ROOT));
         unidadeSerie.set(unidade);
         periodoSerie.set(serie.periodo());
 
@@ -203,6 +250,11 @@ public final class PainelModelo {
         return new ResumoImportacao(resultado.arquivo(), gravadas, repetidas, recusadas, texto, recusas, textoAlertas);
     }
 
+    /** Classe CSS da severidade, ex.: "estado-alerta". */
+    public static String estilo(Severidade severidade) {
+        return "estado-" + severidade.name().toLowerCase(Locale.ROOT);
+    }
+
     private static String quantidade(int n, String singular, String plural) {
         return n + " " + (n == 1 ? singular : plural);
     }
@@ -217,25 +269,37 @@ public final class PainelModelo {
         ocupado.set(false);
     }
 
+    /** Nível do PAE do último processamento (0 a 3), ou nulo sem processamento. */
+    public ObjectProperty<Integer> nivelPaeProperty() {
+        return nivelPae;
+    }
+
     public StringProperty nivelRespostaProperty() {
         return nivelResposta;
     }
 
-    /** Classe CSS do nível de resposta: "nivel-0" a "nivel-3", ou "nivel-sem". */
-    public StringProperty nivelRespostaEstiloProperty() {
-        return nivelRespostaEstilo;
+    /** Ex.: "◆ Alerta"; "– Sem dados" antes da primeira importação. */
+    public StringProperty estadoBarragemProperty() {
+        return estadoBarragem;
     }
 
-    public StringProperty situacaoGeralProperty() {
-        return situacaoGeral;
+    /** Classe CSS do estado da barragem: "estado-ok" a "estado-critico", ou "estado-sem". */
+    public StringProperty estadoBarragemEstiloProperty() {
+        return estadoBarragemEstilo;
     }
 
-    public StringProperty situacaoGeralEstiloProperty() {
-        return situacaoGeralEstilo;
+    /** Ex.: "dados: ▲ aviso". */
+    public StringProperty estadoDadosProperty() {
+        return estadoDados;
     }
 
     public StringProperty ultimoProcessamentoProperty() {
         return ultimoProcessamento;
+    }
+
+    /** Arquivo do último processamento. */
+    public StringProperty origemProcessamentoProperty() {
+        return origemProcessamento;
     }
 
     /** Vazio se não há emergência aberta. */
@@ -255,12 +319,16 @@ public final class PainelModelo {
         return notificacoesAviso;
     }
 
+    public int totalNotificacoes() {
+        return notificacoesCriticas.get() + notificacoesAlerta.get() + notificacoesAviso.get();
+    }
+
     public ObservableList<LinhaInstrumento> instrumentos() {
         return instrumentos;
     }
 
-    public BooleanProperty semLeiturasProperty() {
-        return semLeituras;
+    public StringProperty resumoInstrumentosProperty() {
+        return resumoInstrumentos;
     }
 
     public ObjectProperty<Integer> periodoDiasProperty() {
@@ -289,6 +357,18 @@ public final class PainelModelo {
 
     public ObservableList<LimiteGrafico> limites() {
         return limites;
+    }
+
+    public ObservableList<LinhaCalculo> calculos() {
+        return calculos;
+    }
+
+    public ObservableList<LinhaNotificacao> notificacoes() {
+        return notificacoes;
+    }
+
+    public BooleanProperty atencaoAbertaProperty() {
+        return atencaoAberta;
     }
 
     public BooleanProperty podeImportarProperty() {

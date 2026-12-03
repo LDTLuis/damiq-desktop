@@ -45,8 +45,14 @@ public final class TrocarSenhaModelo {
         return podeTrocar;
     }
 
+    /** Troca obrigatória (cadastro pede): MSG-04. */
     public void usuario(String nome) {
         saudacao.set(nome + ", troque a senha antes de continuar");
+    }
+
+    /** Troca pedida pelo próprio usuário, pelo menu. */
+    public void voluntaria(String nome) {
+        saudacao.set(nome + ", escolha uma senha nova");
     }
 
     /** @return o problema a mostrar, ou vazio se a troca pode seguir para o back */

@@ -1,0 +1,24 @@
+/* Tema claro · paleta Grafite + Turquesa. Tons de estado mais escuros para manter o contraste em fundo claro. */
+.root {
+    -d-fundo: #F2F3F1;
+    -d-painel: #FFFFFF;
+    -d-elevado: #EEF0EE;
+    -d-linha: #D3D8DC;
+    -d-linha-suave: #E5E8EA;
+    -d-texto: #161B20;
+    -d-texto-sec: #525D67;
+    -d-texto-fraco: #69747E;
+    -d-identidade: #0B8277;
+    -d-sobre-identidade: #FFFFFF;
+    -d-selecao: rgba(11, 130, 119, 0.09);
+    -d-serie: #2F5FD0;
+    -d-ok: #1E7B3E;
+    -d-aviso: #8A6600;
+    -d-alerta: #AD4F06;
+    -d-critico: #B8231F;
+    -d-info: #2F5FD0;
+    -d-pae-verde: #2E8B3D;
+    -d-pae-amarelo: #D9A91C;
+    -d-pae-vermelho: #C8382E;
+    -d-erro-fundo: rgba(184, 35, 31, 0.08);
+}

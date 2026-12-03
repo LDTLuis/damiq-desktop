@@ -37,20 +37,22 @@ copia a barragem e os usuários, valida a configuração no motor e só então a
 
 1. **Entrar** como `eng.demo`. Se quiser mostrar a recusa, erre a senha antes: aparece "Login ou senha incorretos"
    (cinco erros seguidos bloqueiam o usuário).
-2. **Janela principal:** cabeçalho com a usuária, a barragem e a marca TESTE. O menu mostra Painel, Notificações,
-   Emergência do PAE e Cálculos. Só o Painel funciona nesta entrega; os outros aparecem desativados.
-3. **Painel vazio:** "Sem processamento" e "Sem dados".
+2. **Janela principal:** a barra de contexto mostra a barragem (com TESTE), o nível do PAE escrito e o menu da
+   usuária (Trocar senha, Sair). O trilho mostra Visão geral, Notificações, Emergência e Cálculos, com
+   Configurações no pé; só Visão geral e Configurações funcionam nesta entrega. A barra de status mostra o motor.
+3. **Visão geral vazia:** "Sem processamento" e "– Sem dados".
 4. **Importar leituras** → `leituras/1-historico-normal.csv`. Resumo: "Importação concluída: 108 leituras
-   gravadas, 0 recusadas e 0 já registradas". O painel passa a "Nível 0 – normal", com os três instrumentos normais.
-   Clique num instrumento para ver a série dos últimos 30 dias (o seletor também oferece 7 e 90 dias).
+   gravadas, 0 recusadas e 0 já registradas". A Visão geral passa a "Nível 0 – normal", com os três instrumentos
+   normais. Clique num instrumento para ver a série dos últimos 30 dias (o seletor também oferece 7 e 90 dias).
 5. **Importar leituras** → `leituras/2-subida-pressao-alerta.csv`. Resumo: "24 leituras gravadas, 1 recusada e 0
-   já registradas", com os alertas gerados e a recusa "Linha 12 — Valor não numérico: 'sem leitura'". O painel
-   passa a "Nível 2 – amarelo" e "Alerta". Em Notificações abertas aparecem 1 alerta e 1 aviso (anomalia
-   estatística). O PZ-01 fica em destaque, e o gráfico dele mostra a linha do limite de alerta (215 kPa) e as
-   leituras em alerta.
+   já registradas", com os alertas gerados e a recusa "Linha 12 — Valor não numérico: 'sem leitura'". A barra de
+   contexto passa a "PAE NÍVEL 2 – AMARELO", o estado a "◆ Alerta", e "Requer atenção" (à direita) lista o alerta
+   de limite e o aviso de anomalia. O PZ-01 fica selecionado, e o gráfico mostra o limite de alerta (215 kPa) e as
+   leituras em alerta (◆). O painel "Requer atenção" recolhe pela seta, liberando a largura para o gráfico.
 6. Importar o mesmo arquivo de novo: "0 leituras gravadas, 1 recusada e 24 já registradas", sem notificação nova.
-7. **Sair** e entrar como `admin.demo`: o menu ganha Auditoria e Administração. Como `tecnico.demo`, a tela
-   Trocar senha abre primeiro, e o menu não tem Cálculos.
+7. **Configurações** (engrenagem no pé do trilho) › Aparência: troque para o tema claro e volte ao escuro.
+8. **Sair** (menu da usuária) e entrar como `admin.demo`: o trilho ganha Auditoria e Administração. Como
+   `tecnico.demo`, a tela Trocar senha abre primeiro, e o trilho não tem Cálculos.
 
 As datas das leituras são de 22/11 a 02/12/2026. Depois de 22/12/2026, a primeira série sai da janela de 30 dias:
 escolha 90 dias no seletor. Leituras com data futura são recusadas pelo motor.

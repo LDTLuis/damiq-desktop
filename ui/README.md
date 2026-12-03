@@ -53,15 +53,38 @@ os controladores são beans protótipo da `ConfiguracaoInterface`, entregues ao 
 
 | Tela | Peças | Situação |
 |---|---|---|
-| Entrar e Trocar senha (`acesso`) | `EntrarControlador`/`Modelo`, `TrocarSenhaControlador`/`Modelo`, `entrar.fxml`, `trocar-senha.fxml` | pronta |
-| Janela principal (`principal`) | `PrincipalControlador`/`Modelo`, `ItemMenu`, `principal.fxml` | pronta; só o Painel ativo no menu |
-| Painel (`painel`) | `PainelControlador`/`Modelo`, `LinhaInstrumento`, `PontoGrafico`, `LimiteGrafico`, `ResumoImportacao`, `painel.fxml` | pronto, com importação de leituras |
-| Demais (`notificacao`, `emergencia`, `calculo`, `auditoria`, `administracao`) | — | aparecem desativadas no menu |
+| Entrar e Trocar senha (`acesso`) | `EntrarControlador`/`Modelo`, `TrocarSenhaControlador`/`Modelo`, `entrar.fxml`, `trocar-senha.fxml` | prontas; Trocar senha também pelo menu do usuário (com "Cancelar") |
+| Janela principal (`principal`) | `PrincipalControlador`/`Modelo`, `ItemMenu`, `principal.fxml` | pronta: barra de contexto (barragem, nível do PAE, menu do usuário), trilho de módulos, barra de status |
+| Visão geral (`painel`) | `PainelControlador`/`Modelo`, `LinhaInstrumento`, `LinhaNotificacao`, `LinhaCalculo`, `PontoGrafico`, `LimiteGrafico`, `ResumoImportacao`, `painel.fxml` | pronta: situação, instrumentos, série, últimos cálculos, "Requer atenção" recolhível, importação |
+| Configurações (`configuracao`) | `ConfiguracoesControlador`, `configuracoes.fxml` | pronta: Aparência (tema escuro, padrão, ou claro) |
+| Demais (`notificacao`, `emergencia`, `calculo`, `auditoria`, `administracao`) | — | aparecem desativadas no trilho |
 
-Peças comuns (`comum`): `Navegador` (troca de telas), `SegundoPlano` (casos de uso em `Task`, resultado na thread
-da tela), `Mensagens`/`Mensagem` (exceção → texto do catálogo), `Formatos` (datas no fuso America/Sao_Paulo,
-números, rótulos), `Avisos` (diálogos) e `AplicativoDamiq`. Estilo em `estilos/damiq.css`, padrão e simples, para
-ser revisto pelo front.
+## Linguagem visual ("bancada técnica", paleta Grafite + Turquesa)
 
-Testes: modelos das telas e `Mensagens`/`Formatos` com JUnit em `ui/src/test`, sem abrir janela (o CI do Ubuntu
-não tem tela). Para ver as telas com dados, use [`docs/demonstracao`](../docs/demonstracao/README.md).
+- **Temas:** `estilos/tema-escuro.css` (padrão) e `estilos/tema-claro.css` só definem os tokens de cor
+  (`-d-fundo`, `-d-painel`, `-d-elevado`, `-d-linha`, `-d-texto`, `-d-texto-sec`, `-d-identidade`, `-d-serie`, `-d-ok`,
+  `-d-aviso`, `-d-alerta`, `-d-critico`, `-d-info`, `-d-pae-*`...). `estilos/damiq.css` estiliza os componentes usando
+  os tokens pelo nome; nunca escreva uma cor fixa num componente. O `Navegador` carrega o tema e depois o
+  `damiq.css`; `aplicarTema` troca o tema na hora e o guarda (`PreferenciasInterface`, preferências do aparelho).
+- **Fontes:** IBM Plex Sans (interface) e IBM Plex Mono (números, códigos, datas, unidades), em `fontes/` (licença
+  OFL em `fontes/OFL.txt`), carregadas pelo `AplicativoDamiq`. Use a classe `mono` para texto técnico.
+- **Estados:** sempre símbolo e texto (`Formatos.estado`: ● normal, ▲ aviso, ◆ alerta, ■ crítico), com as classes
+  `estado-ok|aviso|alerta|critico`. O nível do PAE é sempre escrito (`Formatos.nivelResposta`); a cor do PAE só
+  aparece no quadrado da barra de contexto. A cor de identidade (turquesa) é só para seleção e ação principal.
+- **Composição:** linhas finas (`faixa-situacao`, `bloco-situacao`, `lista-secao`, `linha-lista`) em vez de cartões;
+  tabelas com `tabela-tecnica` (linhas de 34 px, números à direita); controles de 28 px e raio 4 px.
+- **Peças comuns (`comum`):** `Navegador` (troca de telas e tema), `SegundoPlano` (casos de uso em `Task`,
+  resultado na thread da tela), `Mensagens`/`Mensagem` (exceção → texto do catálogo), `Formatos` (datas no fuso
+  America/Sao_Paulo, números, rótulos, símbolos de estado), `Avisos` (diálogos) e `AplicativoDamiq`.
+- **Barra de status:** recolhe para baixo pela seta no fim dela; escondida, sobra uma alça de 14 px com a seta para
+  mostrá-la. A escolha fica nas `PreferenciasInterface`, como o tema.
+- **Compartilhado:** `SituacaoAtual` (nível do PAE e contador de notificações que a janela principal mostra; quem
+  consulta a situação atualiza) e `EstadoAplicativo` (versão do motor para a barra de status).
+- **Gráficos (`LineChart`):** altura fixa, legenda própria, limites tracejados; o gráfico redefine as classes das
+  marcas ao incluí-las, então as classes (`ponto-leitura`, `marcador-*`) entram depois de montar a série.
+
+Protótipos e decisões: canvas "DAMIQ — Protótipos da tela principal" (página "Redesign · bancada técnica").
+
+Testes: modelos das telas, `Mensagens`, `Formatos`, `Tema`/`PreferenciasInterface` e `SituacaoAtual` com JUnit em
+`ui/src/test`, sem abrir janela (o CI do Ubuntu não tem tela). Para ver as telas com dados, use
+[`docs/demonstracao`](../docs/demonstracao/README.md).

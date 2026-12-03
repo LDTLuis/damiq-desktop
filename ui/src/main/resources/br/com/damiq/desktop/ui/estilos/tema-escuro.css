@@ -1,0 +1,24 @@
+/* Tema escuro (padrão) · paleta Grafite + Turquesa. Só tokens de cor; os componentes estão em damiq.css. */
+.root {
+    -d-fundo: #111417;
+    -d-painel: #171B1F;
+    -d-elevado: #1F2429;
+    -d-linha: #2A3036;
+    -d-linha-suave: #1E2328;
+    -d-texto: #E3E7EA;
+    -d-texto-sec: #98A2AB;
+    -d-texto-fraco: #78828B;
+    -d-identidade: #2EC4B6;
+    -d-sobre-identidade: #04241F;
+    -d-selecao: rgba(46, 196, 182, 0.11);
+    -d-serie: #8FB8FF;
+    -d-ok: #4BC07A;
+    -d-aviso: #E5BD4B;
+    -d-alerta: #F08A3C;
+    -d-critico: #F2615C;
+    -d-info: #7AA2FF;
+    -d-pae-verde: #3FA34D;
+    -d-pae-amarelo: #E5BD4B;
+    -d-pae-vermelho: #E04A3F;
+    -d-erro-fundo: rgba(242, 97, 92, 0.12);
+}

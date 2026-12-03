@@ -1,17 +1,23 @@
 package br.com.damiq.desktop.inicializacao;
 
 import br.com.damiq.desktop.aplicacao.barragem.ConsultarBarragens;
+import br.com.damiq.desktop.aplicacao.calculo.ConsultarCalculos;
 import br.com.damiq.desktop.aplicacao.importacao.ImportarMedicoes;
 import br.com.damiq.desktop.aplicacao.monitoramento.ConsultarMonitoramento;
+import br.com.damiq.desktop.aplicacao.notificacao.ConsultarNotificacoes;
 import br.com.damiq.desktop.aplicacao.usuario.Entrar;
 import br.com.damiq.desktop.aplicacao.usuario.Sessao;
 import br.com.damiq.desktop.aplicacao.usuario.TrocarSenha;
 import br.com.damiq.desktop.ui.acesso.EntrarControlador;
 import br.com.damiq.desktop.ui.acesso.TrocarSenhaControlador;
+import br.com.damiq.desktop.ui.comum.EstadoAplicativo;
 import br.com.damiq.desktop.ui.comum.Formatos;
 import br.com.damiq.desktop.ui.comum.Mensagens;
 import br.com.damiq.desktop.ui.comum.Navegador;
+import br.com.damiq.desktop.ui.comum.PreferenciasInterface;
 import br.com.damiq.desktop.ui.comum.SegundoPlano;
+import br.com.damiq.desktop.ui.comum.SituacaoAtual;
+import br.com.damiq.desktop.ui.configuracao.ConfiguracoesControlador;
 import br.com.damiq.desktop.ui.painel.PainelControlador;
 import br.com.damiq.desktop.ui.principal.PrincipalControlador;
 import java.time.Clock;
@@ -45,9 +51,27 @@ public class ConfiguracaoInterface {
         return new SegundoPlano();
     }
 
+    /** Tema e outras preferências da interface, guardados no aparelho. */
     @Bean
-    Navegador navegador(ApplicationContext contexto) {
-        return new Navegador(contexto::getBean);
+    PreferenciasInterface preferenciasInterface() {
+        return PreferenciasInterface.doAparelho();
+    }
+
+    @Bean
+    Navegador navegador(ApplicationContext contexto, PreferenciasInterface preferenciasInterface) {
+        return new Navegador(contexto::getBean, preferenciasInterface);
+    }
+
+    /** Nível do PAE e contador de notificações, compartilhados entre a Visão geral e a janela principal. */
+    @Bean
+    SituacaoAtual situacaoAtual() {
+        return new SituacaoAtual();
+    }
+
+    /** Versão do motor para a barra de status; preenchida por {@link DamiqDesktop#prepararBack}. */
+    @Bean
+    EstadoAplicativo estadoAplicativo() {
+        return new EstadoAplicativo();
     }
 
     @Bean
@@ -71,22 +95,35 @@ public class ConfiguracaoInterface {
             ConsultarBarragens consultarBarragens,
             Navegador navegador,
             Mensagens mensagens,
-            Formatos formatos) {
-        return new PrincipalControlador(sessao, consultarBarragens, navegador, mensagens, formatos);
+            Formatos formatos,
+            SituacaoAtual situacaoAtual,
+            EstadoAplicativo estadoAplicativo,
+            PreferenciasInterface preferenciasInterface) {
+        return new PrincipalControlador(sessao, consultarBarragens, navegador, mensagens, formatos, situacaoAtual,
+                estadoAplicativo, preferenciasInterface);
     }
 
     @Bean
     @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
     PainelControlador painelControlador(
             ConsultarMonitoramento consultarMonitoramento,
+            ConsultarNotificacoes consultarNotificacoes,
+            ConsultarCalculos consultarCalculos,
             ImportarMedicoes importarMedicoes,
             Sessao sessao,
             Navegador navegador,
             SegundoPlano segundoPlano,
             Mensagens mensagens,
             Formatos formatos,
+            SituacaoAtual situacaoAtual,
             Clock relogio) {
-        return new PainelControlador(consultarMonitoramento, importarMedicoes, sessao, navegador, segundoPlano, mensagens,
-                formatos, relogio);
+        return new PainelControlador(consultarMonitoramento, consultarNotificacoes, consultarCalculos, importarMedicoes,
+                sessao, navegador, segundoPlano, mensagens, formatos, situacaoAtual, relogio);
+    }
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    ConfiguracoesControlador configuracoesControlador(Navegador navegador) {
+        return new ConfiguracoesControlador(navegador);
     }
 }

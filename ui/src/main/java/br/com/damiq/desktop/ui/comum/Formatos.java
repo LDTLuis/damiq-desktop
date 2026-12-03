@@ -25,6 +25,7 @@ public final class Formatos {
     private static final Locale BRASIL = Locale.of("pt", "BR");
     private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final DateTimeFormatter DATA_HORA_CURTA = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+    private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
 
     private final ZoneId fuso;
 
@@ -52,6 +53,11 @@ public final class Formatos {
     /** Ex.: "02/12 14:30", para eixos de gráfico. */
     public String dataHoraCurta(Instant momento) {
         return momento == null ? "" : DATA_HORA_CURTA.format(momento.atZone(fuso));
+    }
+
+    /** Ex.: "02/12", para o eixo de tempo dos gráficos (períodos de dias). */
+    public String dia(Instant momento) {
+        return momento == null ? "" : DIA.format(momento.atZone(fuso));
     }
 
     /** Até duas casas decimais, com vírgula: "1.234,5". */
@@ -94,6 +100,36 @@ public final class Formatos {
     /** Nível de resposta do PAE: 0 é a situação normal; 1 a 3, os níveis de emergência. */
     public String nivelResposta(int nivel) {
         return nivel == 0 ? "Nível 0 – normal" : NivelEmergencia.de(nivel).rotulo();
+    }
+
+    /** Ex.: "NÍVEL 2 – AMARELO", para a barra de contexto. */
+    public String nivelRespostaCaixaAlta(int nivel) {
+        return nivelResposta(nivel).toUpperCase(BRASIL);
+    }
+
+    /**
+     * Símbolo de cada severidade: a forma distingue o estado mesmo para quem não distingue as cores (● normal,
+     * ▲ aviso, ◆ alerta, ■ crítico).
+     */
+    public static String simbolo(Severidade severidade) {
+        return switch (severidade) {
+            case OK -> "●";
+            case AVISO -> "▲";
+            case ALERTA -> "◆";
+            case CRITICO -> "■";
+        };
+    }
+
+    /** Ex.: "◆ Alerta". */
+    public String estado(Severidade severidade) {
+        return simbolo(severidade) + " " + severidade(severidade);
+    }
+
+    /** Ex.: "horário de America/Sao_Paulo (UTC−03:00)", para a barra de status. */
+    public String descricaoFuso() {
+        var deslocamento = fuso.getRules().getOffset(Instant.now()).getId().replace("-", "−");
+        var nome = fuso.equals(FUSO_PADRAO) ? "horário de Brasília" : "fuso " + fuso.getId();
+        return nome + " (UTC" + deslocamento + ")";
     }
 
     /** Classe CSS da severidade, ex.: "severidade-alerta". */
