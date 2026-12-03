@@ -60,7 +60,7 @@ forem violadas.
 | `aplicacao` | Casos de uso e portas (interfaces) | `dominio` (+ SLF4J) |
 | `infraestrutura` | Adapters: motor (ProcessBuilder), SQLite (JDBC/Flyway), arquivos, CSV/XLSX | `aplicacao`, `dominio` |
 | `inicializacao` | Spring Context (`ConfiguracaoAplicacao`), `DamiqDesktop` (main), ouvintes de eventos | todos |
-| `ui/` (futuro) | JavaFX (Pedro) | só `aplicacao` |
+| `ui` | JavaFX (Pedro): por enquanto só a estrutura de pastas por área (`comum`, `acesso`, `principal`, `painel`, `notificacao`, `emergencia`, `calculo`, `auditoria`, `administracao`); padrão visão FXML + controlador + modelo da tela, descrito em `ui/README.md` | só `aplicacao` |
 
 Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; convenções em
 `build-logic/src/main/kotlin/damiq.java.gradle.kts`.
@@ -234,7 +234,7 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
   conflito quando dois aparelhos alteram a mesma notificação.
 - **Banco criptografado**: o documento de requisitos fala em "Local Encrypted DB"; se exigido, trocar o driver
   por SQLCipher (`sqlite-jdbc-crypt`) sem mudar o esquema. Contatos (LGPD) reforçam a questão.
-- **JavaFX no mesmo repositório (`ui/`)**: aguardando o Pedro.
+- **JavaFX no mesmo repositório (`ui/`)**: estrutura de pastas criada; primeira tela (Entrar + Painel) em seguida; combinar o padrão com o Pedro.
 - **Issue no motor**: completar o `resposta.schema.json` (campos de `processar_lote` ausentes).
 - Empacotamento do motor no instalador (issue #14 do motor).
 

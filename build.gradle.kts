@@ -8,7 +8,9 @@ val dependenciasPermitidas = mapOf(
     "dominio" to emptySet(),
     "aplicacao" to setOf("dominio"),
     "infraestrutura" to setOf("dominio", "aplicacao"),
-    "inicializacao" to setOf("dominio", "aplicacao", "infraestrutura"),
+    "inicializacao" to setOf("dominio", "aplicacao", "infraestrutura", "ui"),
+    // a interface só conversa com os casos de uso (os tipos do domínio chegam por eles)
+    "ui" to setOf("aplicacao"),
 )
 val semDependenciasExternas = setOf("dominio")
 val configuracoesDeProducao = setOf("api", "implementation", "compileOnly", "compileOnlyApi", "runtimeOnly")
