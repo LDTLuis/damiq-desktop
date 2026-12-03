@@ -5,6 +5,8 @@ import br.com.damiq.desktop.aplicacao.barragem.ExcluirBarragem;
 import br.com.damiq.desktop.aplicacao.barragem.FonteCadastroBarragens;
 import br.com.damiq.desktop.aplicacao.barragem.RepositorioBarragens;
 import br.com.damiq.desktop.aplicacao.barragem.SincronizarBarragens;
+import br.com.damiq.desktop.aplicacao.auditoria.ConsultarAuditoria;
+import br.com.damiq.desktop.aplicacao.auditoria.RepositorioAuditoria;
 import br.com.damiq.desktop.aplicacao.calculo.ConsultarCalculos;
 import br.com.damiq.desktop.aplicacao.calculo.ConsultarCatalogoCalculos;
 import br.com.damiq.desktop.aplicacao.calculo.ExecutarCalculo;
@@ -49,6 +51,7 @@ import br.com.damiq.desktop.infraestrutura.motor.MotorCalculoProcessBuilder;
 import br.com.damiq.desktop.infraestrutura.persistencia.Autoria;
 import br.com.damiq.desktop.infraestrutura.persistencia.BancoDados;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioBarragensJdbc;
+import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioAuditoriaJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioCalculosJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioConfiguracoesJdbc;
 import br.com.damiq.desktop.infraestrutura.persistencia.RepositorioDadosTesteJdbc;
@@ -175,20 +178,38 @@ public class ConfiguracaoAplicacao {
             RepositorioBarragens repositorioBarragens,
             CodificadorSenha codificadorSenha,
             Sessao sessao,
+            RepositorioAuditoria repositorioAuditoria,
             Clock relogio,
             Environment ambiente) {
-        return new Entrar(repositorioUsuarios, repositorioBarragens, codificadorSenha, sessao, relogio,
+        return new Entrar(repositorioUsuarios, repositorioBarragens, codificadorSenha, sessao, repositorioAuditoria, relogio,
                 ambiente.getProperty("damiq.acesso.limite-tentativas", Integer.class, Entrar.LIMITE_TENTATIVAS));
     }
 
     @Bean
-    TrocarSenha trocarSenha(RepositorioUsuarios repositorioUsuarios, CodificadorSenha codificadorSenha, Sessao sessao) {
-        return new TrocarSenha(repositorioUsuarios, codificadorSenha, sessao);
+    TrocarSenha trocarSenha(
+            RepositorioUsuarios repositorioUsuarios,
+            CodificadorSenha codificadorSenha,
+            Sessao sessao,
+            RepositorioAuditoria repositorioAuditoria) {
+        return new TrocarSenha(repositorioUsuarios, codificadorSenha, sessao, repositorioAuditoria);
     }
 
     @Bean
-    DesbloquearUsuario desbloquearUsuario(RepositorioUsuarios repositorioUsuarios, ControleAcesso controleAcesso) {
-        return new DesbloquearUsuario(repositorioUsuarios, controleAcesso);
+    DesbloquearUsuario desbloquearUsuario(
+            RepositorioUsuarios repositorioUsuarios,
+            ControleAcesso controleAcesso,
+            RepositorioAuditoria repositorioAuditoria) {
+        return new DesbloquearUsuario(repositorioUsuarios, controleAcesso, repositorioAuditoria);
+    }
+
+    @Bean
+    RepositorioAuditoria repositorioAuditoria(DataSource bancoDados, Autoria autoria) {
+        return new RepositorioAuditoriaJdbc(bancoDados, autoria);
+    }
+
+    @Bean
+    ConsultarAuditoria consultarAuditoria(RepositorioAuditoria repositorioAuditoria, ControleAcesso controleAcesso) {
+        return new ConsultarAuditoria(repositorioAuditoria, controleAcesso);
     }
 
     @Bean

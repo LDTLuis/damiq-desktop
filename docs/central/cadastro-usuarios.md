@@ -49,7 +49,7 @@ A lista é **completa**: traz todos os usuários que o Desktop deve ter. O Deskt
 | `senha_hash` | Sim | **bcrypt** (`$2a$`, `$2b$` ou `$2y$`), custo recomendado 12. A Central nunca publica a senha |
 | `bloqueado` | Não (falso) | Suspende o acesso sem excluir o usuário |
 | `trocar_senha` | Não (falso) | Obriga a troca no próximo acesso; use ao criar o usuário ou redefinir a senha |
-| `permissoes_liberadas` | Não (vazia) | Permissões dadas a este usuário além das do perfil. Hoje só `EXECUTAR_CALCULOS` pode ser liberada (para o técnico de campo) |
+| `permissoes_liberadas` | Não (vazia) | Permissões dadas a este usuário além das do perfil. Hoje são liberáveis `EXECUTAR_CALCULOS` (para o técnico de campo) e `CONSULTAR_AUDITORIA` (só para o engenheiro) |
 | `permissoes_retiradas` | Não (vazia) | Permissões padrão do perfil que este usuário **não** terá (ex.: um administrador sem `APAGAR_DADOS_TESTE`). Qualquer permissão padrão pode ser retirada |
 
 **CPF não é coletado** (LGPD, princípio da necessidade): o login identifica o usuário e o CREA identifica o
@@ -68,14 +68,16 @@ responsável técnico.
 | `DESBLOQUEAR_USUARIOS` da barragem | ✓ | | |
 | `APAGAR_DADOS_TESTE` da barragem | ✓ | | |
 | `EXCLUIR_BARRAGEM` do aparelho | ✓ | | |
+| `CONSULTAR_AUDITORIA`: alterações, exclusões e eventos de acesso da barragem | ✓ | liberável | |
 
 - **✓ = padrão do perfil.** O administrador tem todas. Qualquer permissão padrão pode ser **retirada** de um
   usuário em `permissoes_retiradas`.
 - **Liberável**: o perfil não tem a permissão, mas o administrador pode dá-la ao usuário em
-  `permissoes_liberadas`. Hoje só `EXECUTAR_CALCULOS` é liberável.
+  `permissoes_liberadas`. A liberação depende do perfil: `EXECUTAR_CALCULOS` pode ser liberada para o técnico
+  de campo; `CONSULTAR_AUDITORIA`, só para o engenheiro (nunca para o técnico).
 - O que vale para o usuário é: (perfil + liberadas) − retiradas.
 - **O cadastro do usuário é recusado** (a cópia anterior dele fica, ou ele não é criado) se liberar uma permissão
-  que não é liberável, retirar uma que não é padrão do perfil, citar a mesma permissão nas duas listas ou usar um
+  que não é liberável (ou não é liberável para o perfil do usuário, como `CONSULTAR_AUDITORIA` para um técnico), retirar uma que não é padrão do perfil, citar a mesma permissão nas duas listas ou usar um
   nome de permissão que não existe.
 
 Permissões novas (relatórios, cópia de segurança) entram com os casos de uso.

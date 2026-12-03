@@ -46,6 +46,10 @@ public record PermissoesIndividuais(Set<Permissao> liberadas, Set<Permissao> ret
                 throw new IllegalArgumentException(
                         "a permissão " + permissao + " não pode ser liberada por usuário (usuário " + login + ")");
             }
+            if (perfil != null && !permissao.liberavelPara(perfil)) {
+                throw new IllegalArgumentException("a permissão " + permissao + " não pode ser liberada para o perfil "
+                        + perfil + " (usuário " + login + ")");
+            }
             if (retiradas.contains(permissao)) {
                 throw new IllegalArgumentException(
                         "a permissão " + permissao + " foi liberada e retirada ao mesmo tempo (usuário " + login + ")");

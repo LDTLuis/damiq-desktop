@@ -1,6 +1,6 @@
 # DAMIQ Desktop — estado do projeto e guia para continuar
 
-Registro de 01/10/2026, atualizado até a emergência do PAE (01/12/2026). Ponto de partida para continuar o desenvolvimento do back do
+Registro de 01/10/2026, atualizado até a auditoria (02/12/2026). Ponto de partida para continuar o desenvolvimento do back do
 Desktop em outra conversa: o que existe, as decisões tomadas, como trabalhar e o que falta.
 
 > **Para iniciar uma nova conversa:** peça para ler este arquivo e o
@@ -81,6 +81,7 @@ Pacote base `br.com.damiq.desktop`. Versões em `gradle/libs.versions.toml`; con
 | Controle de acesso nos casos de uso | `ProcessarMedicoes` e `ImportarMedicoes` (registrar leituras), `ReconhecerNotificacao` (quem reconhece vem da sessão), `ConsultarNotificacoes`, `ConsultarAcionamento` e `ConsultarBarragens` (só a barragem do usuário; `doUsuario()` substitui a lista), `ExcluirBarragem` (nova permissão `EXCLUIR_BARRAGEM`, administrador) e `LimparDadosTeste` (administrador; só os dados de teste da barragem dele: processamentos, leituras, rejeições, lacunas, alertas e notificações) | RF-01 |
 | Monitoramento (dashboard) | `ConsultarMonitoramento`: `situacao` (último processamento; por instrumento a última leitura, o alerta em andamento — o que termina na última leitura — e a notificação aberta mais grave; notificações abertas por severidade), `serie` (leituras com as marcações do motor, lacunas e alertas de um instrumento num `Periodo`) e `alertas` (histórico do período, mais recentes primeiro); porta `RepositorioMonitoramento` | RF-05 |
 | Cálculos de engenharia | `ConsultarCatalogoCalculos` (catálogo do motor, guardado em memória), `ExecutarCalculo` (critérios da configuração vigente; grava todo cálculo bem-sucedido; gráfico na pasta `graficos/calculos/<barragem>/<uuid>`; entradas recusadas voltam com um erro por campo e nada é gravado), `ConsultarCalculos` (histórico, cálculo completo, `baixarGrafico`); `MotorCalculo.listarCalculos`/`calcular` com `ContratoCalculo`; permissão `EXECUTAR_CALCULOS` (padrão do engenheiro e do administrador, liberável para o técnico) | RF-04 |
+| Auditoria | Gatilhos do banco gravam em `auditoria` toda alteração, exclusão lógica, restauração e exclusão física (teste) das 16 tabelas, com antes → depois só dos campos que mudaram (senha nunca gravada); `RepositorioAuditoria.registrarAcesso` grava os eventos de acesso (`Entrar`, `TrocarSenha`, `DesbloquearUsuario`), inclusive login desconhecido; `ConsultarAuditoria` (`listar` com `FiltroAuditoria` por período, tabela, registro, responsável e operação; `historico` de um registro); permissão `CONSULTAR_AUDITORIA` (administrador; liberável só para o engenheiro); `LimparDadosTeste` apaga também a auditoria de teste | RF-12 |
 | Emergência do PAE | `GerirEmergencia` (`declarar`, `alterarNivel`, `encerrar`; emite os formulários do PAE cap. 11 com `DocumentosPae`, em nome de quem emitiu: mensagem de notificação a cada declaração ou mudança de nível, declarações de início e encerramento nos níveis 2 e 3), `RegistrarAcionamentos` (`acionar`, `confirmarRecebimento`), `ConsultarEmergencias` (`aberta`, `listar`, `buscar`, com quem acionar e pendências: contato não acionado, recebimento não confirmado, nova comunicação atrasada); permissões `GERIR_EMERGENCIA` (engenheiro, administrador) e `REGISTRAR_ACIONAMENTOS` (todos); a `situacao()` do dashboard mostra a emergência aberta | RF-06, RF-08 |
 
 Eventos (Spring Events, síncronos): `MedicoesProcessadas` → `OuvinteNotificacoes` → `NotificarAlertas` →
@@ -103,6 +104,7 @@ Inicialização (`DamiqDesktop`): sobe o contexto (Flyway migra o banco) → `Si
 | V7 | `usuario`: barragem, login (único entre ativos), versão do cadastro, hash bcrypt, perfil, e-mail, telefone, cargo, CREA, bloqueio, tentativas, troca obrigatória, último acesso; regras entre colunas em gatilhos (a tabela não é recriada porque todas a referenciam) |
 | V8 | `usuario.permissoes_liberadas`; tabela `calculo` (entradas e resultado em JSON no formato do contrato, versão da configuração e do motor) |
 | V9 | `emergencia` (uma aberta por barragem), `emergencia_documento` (texto emitido), `emergencia_acionamento` (contato copiado do cadastro, meio, confirmação) |
+| V10 | `auditoria` (imutável; só a de teste pode ser apagada) e, em cada tabela, os gatilhos `tg_<tabela>_auditoria_alteracao` (AFTER UPDATE) e `tg_<tabela>_auditoria_exclusao_fisica` (AFTER DELETE) |
 
 Convenções: datas em texto ISO-8601 **UTC** com milissegundos (`2026-09-29T14:00:00.000Z`) + coluna `fuso`
 quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores fixos em TEXT com CHECK.
@@ -165,6 +167,15 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
     também é registrado como emergência, só com a mensagem de notificação; as declarações de início e de
     encerramento são emitidas nos níveis 2 e 3. Uma emergência aberta por barragem. O Desktop não envia nada
     sozinho: registra os acionamentos feitos por telefone, e-mail etc.
+18. **Auditoria (RF-12)**: só **alterações e exclusões** são auditadas (a inclusão já fica em `criado_em/por`),
+    pelos **gatilhos do SQLite**, para nenhum caminho escapar; o responsável é o `atualizado_por` e o momento, o
+    `atualizado_em`. A senha nunca é gravada; `usuario.ultimo_acesso` e `tentativas_falhas` são ignorados. Os
+    **eventos de acesso** (entrada, senha errada, login desconhecido, usuário bloqueado, bloqueio, desbloqueio,
+    troca de senha, barragem indisponível) também vão para a auditoria, gravados pela aplicação; o login
+    desconhecido fica sem usuário e sem barragem (aparece para todas as barragens do aparelho).
+    `CONSULTAR_AUDITORIA` é padrão do administrador e **liberável só para o engenheiro** (nunca para o técnico):
+    a liberação passou a depender do perfil (`Permissao.liberavelPara`). A auditoria não se altera nem se apaga,
+    exceto a dos dados de teste, apagada na limpeza deles.
 
 ## 5. Como trabalhamos
 
@@ -198,7 +209,7 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 | RF-09 Dashboard | Não iniciado (UI) |
 | RF-10 Exportação CSV/XLSX | Não iniciado |
 | RF-11 Backup/restauração | Não iniciado |
-| RF-12 Logs e auditoria | Parcial: colunas de controle e logs; falta tabela de auditoria (histórico de alterações) |
+| RF-12 Logs e auditoria | **Back pronto**: tabela de auditoria (alterações e exclusões com antes → depois, eventos de acesso) e consulta. Falta a tela e o envio ao servidor da Central |
 | RF-13 UAT | Base pronta: barragem de teste e `LimparDadosTeste` |
 
 ## 7. Pendências e pontos em aberto
@@ -230,10 +241,14 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
   `ControleAcesso`: rodam em nome do usuário conectado ou do "sistema".
 - Senha trocada no aparelho não vai para a Central (depende da sincronização).
 - Chave do usuário é o `login`; se a Central permitir renomear, o contrato precisa de um id estável.
-- Histórico das versões do cadastro de barragens não é guardado (só a cópia atual).
+- Histórico das versões do cadastro de barragens não é guardado como tal; a auditoria guarda cada campo alterado.
+- Auditoria: a exclusão física (só de teste) fica em nome do "sistema", porque o banco não sabe quem apagou; a
+  auditoria ainda não vai para o servidor da Central (depende da sincronização) e cresce sem limite no aparelho.
+- Alterações de `bloqueado`, `senha_hash` e `trocar_senha` feitas por fora dos casos de uso de acesso (sem nova
+  `versao_cadastro`) não geram linha de alteração; hoje só esses casos de uso as fazem.
 
 ## 8. Próximos passos sugeridos
 
-1. **Tabela de auditoria** (RF-12).
-2. **Sincronização com o servidor da Central** (decisão 12), quando a API existir.
-3. **Relatórios PDF** (RF-07, inclusive o relatório de encerramento de emergência) e **exportação** (RF-10).
+1. **Sincronização com o servidor da Central** (decisão 12), quando a API existir, inclusive da auditoria.
+2. **Relatórios PDF** (RF-07, inclusive o relatório de encerramento de emergência) e **exportação** (RF-10).
+3. **Cópia de segurança e restauração** (RF-11).

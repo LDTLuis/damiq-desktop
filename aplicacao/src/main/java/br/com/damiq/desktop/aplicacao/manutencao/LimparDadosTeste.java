@@ -10,7 +10,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Apaga os dados de teste (UAT, RF-13) da barragem do administrador conectado, para refazer a homologação:
- * processamentos, leituras, rejeições, lacunas, alertas, notificações, cálculos e emergências marcados como teste. Numa barragem real
+ * processamentos, leituras, rejeições, lacunas, alertas, notificações, cálculos e emergências marcados como teste,
+ * e a auditoria de teste da barragem (RF-12). Numa barragem real
  * nada é apagado, porque os dados dela nascem com {@code teste = 0}, e o banco recusa a exclusão física deles
  * ({@code tg_*_exclusao_fisica}).
  *

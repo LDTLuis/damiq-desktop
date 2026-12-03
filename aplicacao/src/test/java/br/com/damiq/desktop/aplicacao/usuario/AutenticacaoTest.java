@@ -8,6 +8,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import br.com.damiq.desktop.aplicacao.auditoria.AuditoriaEmMemoria;
+import br.com.damiq.desktop.aplicacao.auditoria.EventoAcesso;
 import br.com.damiq.desktop.aplicacao.barragem.RepositorioBarragens;
 import br.com.damiq.desktop.aplicacao.usuario.EntradaRecusadaException.Motivo;
 import br.com.damiq.desktop.dominio.barragem.Barragem;
@@ -23,6 +25,7 @@ import br.com.damiq.desktop.dominio.usuario.VersaoUsuario;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,10 +42,11 @@ class AutenticacaoTest {
     private final RepositorioBarragens barragens = mock(RepositorioBarragens.class);
     private final Sessao sessao = new Sessao();
     private final ControleAcesso controle = new ControleAcesso(sessao);
-    private final Entrar entrar = new Entrar(usuarios, barragens, UsuariosEmMemoria.CODIFICADOR, sessao,
+    private final AuditoriaEmMemoria auditoria = new AuditoriaEmMemoria(sessao);
+    private final Entrar entrar = new Entrar(usuarios, barragens, UsuariosEmMemoria.CODIFICADOR, sessao, auditoria,
             Clock.fixed(AGORA, ZoneOffset.UTC), 3);
-    private final TrocarSenha trocarSenha = new TrocarSenha(usuarios, UsuariosEmMemoria.CODIFICADOR, sessao);
-    private final DesbloquearUsuario desbloquear = new DesbloquearUsuario(usuarios, controle);
+    private final TrocarSenha trocarSenha = new TrocarSenha(usuarios, UsuariosEmMemoria.CODIFICADOR, sessao, auditoria);
+    private final DesbloquearUsuario desbloquear = new DesbloquearUsuario(usuarios, controle, auditoria);
 
     static CadastroUsuario cadastro(String login, BarragemId barragem, Perfil perfil, boolean trocarSenha) {
         return new CadastroUsuario(new Login(login), new VersaoUsuario("1"), barragem, perfil, login, login + "@x.com",
@@ -167,5 +171,46 @@ class AutenticacaoTest {
         entrar.executar("eng", SENHA.toCharArray());
         assertThrows(EntradaRecusadaException.class, () -> entrar.executar("admin", "errada".toCharArray()));
         assertTrue(sessao.usuario().isEmpty());
+    }
+
+    @Test
+    void eventosDeAcessoVaoParaAAuditoria() {
+        assertThrows(EntradaRecusadaException.class, () -> entrar.executar("ninguem", SENHA.toCharArray()));
+        assertThrows(EntradaRecusadaException.class, () -> entrar.executar(" ", SENHA.toCharArray()));
+        for (var tentativa = 1; tentativa <= 3; tentativa++) {
+            var senha = "errada" + tentativa;
+            assertThrows(EntradaRecusadaException.class, () -> entrar.executar("eng", senha.toCharArray()));
+        }
+        assertThrows(EntradaRecusadaException.class, () -> entrar.executar("eng", SENHA.toCharArray()));
+        var admin = entrar.executar("admin", SENHA.toCharArray());
+        desbloquear.executar(usuario("eng").id());
+        var tecnico = entrar.executar("tecnico", SENHA.toCharArray());
+        trocarSenha.executar(SENHA.toCharArray(), "Barragem2027".toCharArray());
+
+        assertEquals(List.of(EventoAcesso.LOGIN_DESCONHECIDO, EventoAcesso.LOGIN_DESCONHECIDO,
+                EventoAcesso.SENHA_INCORRETA, EventoAcesso.SENHA_INCORRETA, EventoAcesso.BLOQUEIO,
+                EventoAcesso.USUARIO_BLOQUEADO, EventoAcesso.ENTRADA, EventoAcesso.DESBLOQUEIO, EventoAcesso.ENTRADA,
+                EventoAcesso.TROCA_SENHA), auditoria.tipos());
+        var eventos = auditoria.eventos();
+        // login desconhecido: sem usuário, com o que foi digitado; tentativas sem ninguém conectado são do "sistema"
+        assertEquals(new AuditoriaEmMemoria.Evento(EventoAcesso.LOGIN_DESCONHECIDO, "ninguem", null, UsuarioId.SISTEMA),
+                eventos.get(0));
+        assertEquals(new AuditoriaEmMemoria.Evento(EventoAcesso.BLOQUEIO, "eng", usuario("eng").id(), UsuarioId.SISTEMA),
+                eventos.get(4));
+        // a entrada e o desbloqueio ficam em nome de quem está conectado
+        assertEquals(admin.id(), eventos.get(6).responsavel());
+        assertEquals(new AuditoriaEmMemoria.Evento(EventoAcesso.DESBLOQUEIO, "eng", usuario("eng").id(), admin.id()),
+                eventos.get(7));
+        assertEquals(new AuditoriaEmMemoria.Evento(EventoAcesso.TROCA_SENHA, "tecnico", tecnico.id(), tecnico.id()),
+                eventos.get(9));
+    }
+
+    @Test
+    void barragemIndisponivelVaiParaAAuditoria() {
+        when(barragens.buscar(JOAO_LEITE)).thenReturn(Optional.empty());
+
+        assertThrows(EntradaRecusadaException.class, () -> entrar.executar("eng", SENHA.toCharArray()));
+
+        assertEquals(List.of(EventoAcesso.BARRAGEM_INDISPONIVEL), auditoria.tipos());
     }
 }

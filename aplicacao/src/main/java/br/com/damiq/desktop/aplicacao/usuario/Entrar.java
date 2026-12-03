@@ -1,5 +1,7 @@
 package br.com.damiq.desktop.aplicacao.usuario;
 
+import br.com.damiq.desktop.aplicacao.auditoria.EventoAcesso;
+import br.com.damiq.desktop.aplicacao.auditoria.RepositorioAuditoria;
 import br.com.damiq.desktop.aplicacao.barragem.RepositorioBarragens;
 import br.com.damiq.desktop.aplicacao.usuario.EntradaRecusadaException.Motivo;
 import br.com.damiq.desktop.dominio.Validacao;
@@ -20,6 +22,9 @@ import org.slf4j.LoggerFactory;
  *   <li>usuário bloqueado é recusado mesmo com a senha certa, sem contar tentativa;
  *   <li>com troca de senha pendente, a sessão abre, mas só permite trocar a senha ({@link ControleAcesso}).
  * </ul>
+ *
+ * <p>Cada tentativa, bem-sucedida ou não, vai para a auditoria ({@link EventoAcesso}), inclusive a de um login que
+ * não existe.
  */
 public final class Entrar {
 
@@ -33,6 +38,7 @@ public final class Entrar {
     private final RepositorioBarragens barragens;
     private final CodificadorSenha codificador;
     private final Sessao sessao;
+    private final RepositorioAuditoria auditoria;
     private final Clock relogio;
     private final int limiteTentativas;
 
@@ -41,12 +47,14 @@ public final class Entrar {
             RepositorioBarragens barragens,
             CodificadorSenha codificador,
             Sessao sessao,
+            RepositorioAuditoria auditoria,
             Clock relogio,
             int limiteTentativas) {
         this.usuarios = Validacao.obrigatorio(usuarios, "repositório de usuários");
         this.barragens = Validacao.obrigatorio(barragens, "repositório de barragens");
         this.codificador = Validacao.obrigatorio(codificador, "codificador de senhas");
         this.sessao = Validacao.obrigatorio(sessao, "sessão");
+        this.auditoria = Validacao.obrigatorio(auditoria, "repositório da auditoria");
         this.relogio = Validacao.obrigatorio(relogio, "relógio");
         if (limiteTentativas < 1) {
             throw new IllegalArgumentException("limite de tentativas deve ser positivo: " + limiteTentativas);
@@ -59,8 +67,9 @@ public final class Entrar {
             RepositorioBarragens barragens,
             CodificadorSenha codificador,
             Sessao sessao,
+            RepositorioAuditoria auditoria,
             Clock relogio) {
-        this(usuarios, barragens, codificador, sessao, relogio, LIMITE_TENTATIVAS);
+        this(usuarios, barragens, codificador, sessao, auditoria, relogio, LIMITE_TENTATIVAS);
     }
 
     /**
@@ -74,31 +83,37 @@ public final class Entrar {
         try {
             chave = new Login(login);
         } catch (RuntimeException e) {
+            auditoria.registrarAcesso(EventoAcesso.LOGIN_DESCONHECIDO, login, null);
             throw new EntradaRecusadaException(Motivo.CREDENCIAIS_INVALIDAS, CREDENCIAIS_INVALIDAS);
         }
         var credencial = usuarios.credencial(chave).orElse(null);
         if (credencial == null) {
             LOG.warn("Acesso recusado: login desconhecido {}", chave);
+            auditoria.registrarAcesso(EventoAcesso.LOGIN_DESCONHECIDO, chave.valor(), null);
             throw new EntradaRecusadaException(Motivo.CREDENCIAIS_INVALIDAS, CREDENCIAIS_INVALIDAS);
         }
         var usuario = credencial.usuario();
         if (usuario.bloqueado()) {
             LOG.warn("Acesso recusado: usuário {} bloqueado", chave);
+            auditoria.registrarAcesso(EventoAcesso.USUARIO_BLOQUEADO, chave.valor(), usuario.id());
             throw bloqueado();
         }
         if (senha == null || !codificador.confere(senha, credencial.senhaHash())) {
             var tentativas = usuarios.registrarFalha(usuario.id(), limiteTentativas);
             if (tentativas >= limiteTentativas) {
                 LOG.warn("Usuário {} bloqueado após {} tentativas malsucedidas", chave, tentativas);
+                auditoria.registrarAcesso(EventoAcesso.BLOQUEIO, chave.valor(), usuario.id());
                 throw bloqueado();
             }
             LOG.warn("Acesso recusado: senha incorreta para {} ({} de {} tentativas)", chave, tentativas,
                     limiteTentativas);
+            auditoria.registrarAcesso(EventoAcesso.SENHA_INCORRETA, chave.valor(), usuario.id());
             throw new EntradaRecusadaException(Motivo.CREDENCIAIS_INVALIDAS, CREDENCIAIS_INVALIDAS);
         }
         if (barragens.buscar(usuario.barragem()).isEmpty()) {
             LOG.warn("Acesso recusado: a barragem {} do usuário {} não está mais cadastrada", usuario.barragem(),
                     chave);
+            auditoria.registrarAcesso(EventoAcesso.BARRAGEM_INDISPONIVEL, chave.valor(), usuario.id());
             throw new EntradaRecusadaException(Motivo.BARRAGEM_INDISPONIVEL,
                     "A barragem deste usuário não está mais cadastrada; procure o administrador");
         }
@@ -106,6 +121,7 @@ public final class Entrar {
         usuarios.registrarAcesso(usuario.id(), relogio.instant());
         var conectado = usuarios.buscar(usuario.id()).orElseThrow();
         sessao.iniciar(conectado);
+        auditoria.registrarAcesso(EventoAcesso.ENTRADA, chave.valor(), conectado.id());
         LOG.info("Usuário {} ({}) entrou na barragem {}{}", chave, conectado.perfil(), conectado.barragem(),
                 conectado.trocarSenha() ? "; troca de senha pendente" : "");
         return conectado;

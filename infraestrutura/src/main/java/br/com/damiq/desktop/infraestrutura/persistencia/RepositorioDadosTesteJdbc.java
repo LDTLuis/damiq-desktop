@@ -10,8 +10,10 @@ import javax.sql.DataSource;
 
 /**
  * {@link RepositorioDadosTeste}: apaga, das tabelas filhas para as mães, os registros com {@code teste = 1} gerados
- * neste aparelho para uma barragem (cálculos, emergências, processamentos e o que vem deles). A barragem, o cadastro dela, a configuração e os usuários ficam: são cópias da
- * Central, e o administrador que faz a limpeza pertence a ela.
+ * neste aparelho para uma barragem (cálculos, emergências, processamentos e o que vem deles) e, por último, toda a
+ * auditoria de teste da barragem, inclusive a das próprias exclusões feitas aqui e a dos eventos de acesso dos
+ * usuários de teste. A barragem, o cadastro dela, a configuração e os usuários ficam: são cópias da Central, e o
+ * administrador que faz a limpeza pertence a ela.
  */
 public final class RepositorioDadosTesteJdbc implements RepositorioDadosTeste {
 
@@ -29,7 +31,9 @@ public final class RepositorioDadosTesteJdbc implements RepositorioDadosTeste {
             Map.entry("rejeicao", "processamento_id IN (SELECT id FROM processamento WHERE barragem_id = ?)"),
             Map.entry("lacuna", "barragem_id = ?"),
             Map.entry("medicao", "barragem_id = ?"),
-            Map.entry("processamento", "barragem_id = ?"));
+            Map.entry("processamento", "barragem_id = ?"),
+            // por último: as exclusões acima também geram auditoria (EXCLUSAO_FISICA), apagada aqui
+            Map.entry("auditoria", "barragem_id = ?"));
 
     private final Jdbc jdbc;
 
