@@ -13,3 +13,6 @@ bin/
 
 *.db
 *.log
+
+# Claude Code: configurações locais de cada máquina (a skill em .claude/skills vai para o repositório)
+.claude/settings.local.json
