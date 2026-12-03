@@ -1,5 +1,7 @@
 package br.com.damiq.desktop.aplicacao.usuario;
 
+import br.com.damiq.desktop.aplicacao.auditoria.EventoAcesso;
+import br.com.damiq.desktop.aplicacao.auditoria.RepositorioAuditoria;
 import br.com.damiq.desktop.dominio.Validacao;
 import br.com.damiq.desktop.dominio.usuario.Permissao;
 import br.com.damiq.desktop.dominio.usuario.UsuarioId;
@@ -8,7 +10,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * O administrador da barragem desbloqueia, neste aparelho, um usuário dela bloqueado por tentativas
- * malsucedidas, sem depender da rede. Na Central, o mesmo efeito vem de republicar o cadastro do usuário.
+ * malsucedidas, sem depender da rede. Na Central, o mesmo efeito vem de republicar o cadastro do usuário. O
+ * desbloqueio vai para a auditoria, em nome do administrador.
  */
 public final class DesbloquearUsuario {
 
@@ -16,10 +19,12 @@ public final class DesbloquearUsuario {
 
     private final RepositorioUsuarios usuarios;
     private final ControleAcesso controle;
+    private final RepositorioAuditoria auditoria;
 
-    public DesbloquearUsuario(RepositorioUsuarios usuarios, ControleAcesso controle) {
+    public DesbloquearUsuario(RepositorioUsuarios usuarios, ControleAcesso controle, RepositorioAuditoria auditoria) {
         this.usuarios = Validacao.obrigatorio(usuarios, "repositório de usuários");
         this.controle = Validacao.obrigatorio(controle, "controle de acesso");
+        this.auditoria = Validacao.obrigatorio(auditoria, "repositório da auditoria");
     }
 
     /**
@@ -31,6 +36,7 @@ public final class DesbloquearUsuario {
         var usuario = usuarios.buscar(id).orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado: " + id));
         controle.exigir(Permissao.DESBLOQUEAR_USUARIOS, usuario.barragem());
         usuarios.desbloquear(id);
+        auditoria.registrarAcesso(EventoAcesso.DESBLOQUEIO, usuario.login().valor(), id);
         LOG.warn("Usuário {} desbloqueado por {}", usuario.login(), administrador.login());
     }
 }

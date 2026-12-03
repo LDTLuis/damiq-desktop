@@ -1,5 +1,7 @@
 package br.com.damiq.desktop.aplicacao.usuario;
 
+import br.com.damiq.desktop.aplicacao.auditoria.EventoAcesso;
+import br.com.damiq.desktop.aplicacao.auditoria.RepositorioAuditoria;
 import br.com.damiq.desktop.dominio.Validacao;
 import br.com.damiq.desktop.dominio.usuario.PoliticaSenha;
 import br.com.damiq.desktop.dominio.usuario.Usuario;
@@ -9,7 +11,7 @@ import org.slf4j.LoggerFactory;
 /**
  * O usuário conectado troca a própria senha, obrigatoriamente quando o cadastro pede ({@code trocar_senha}). A
  * senha nova segue a {@link PoliticaSenha} e vale neste aparelho até a Central publicar uma nova versão do
- * cadastro do usuário; o envio à Central entra com a sincronização.
+ * cadastro do usuário; o envio à Central entra com a sincronização. A troca vai para a auditoria (sem a senha).
  */
 public final class TrocarSenha {
 
@@ -18,11 +20,14 @@ public final class TrocarSenha {
     private final RepositorioUsuarios usuarios;
     private final CodificadorSenha codificador;
     private final Sessao sessao;
+    private final RepositorioAuditoria auditoria;
 
-    public TrocarSenha(RepositorioUsuarios usuarios, CodificadorSenha codificador, Sessao sessao) {
+    public TrocarSenha(
+            RepositorioUsuarios usuarios, CodificadorSenha codificador, Sessao sessao, RepositorioAuditoria auditoria) {
         this.usuarios = Validacao.obrigatorio(usuarios, "repositório de usuários");
         this.codificador = Validacao.obrigatorio(codificador, "codificador de senhas");
         this.sessao = Validacao.obrigatorio(sessao, "sessão");
+        this.auditoria = Validacao.obrigatorio(auditoria, "repositório da auditoria");
     }
 
     /**
@@ -45,6 +50,7 @@ public final class TrocarSenha {
         usuarios.trocarSenha(conectado.id(), codificador.codificar(senhaNova));
         var atualizado = usuarios.buscar(conectado.id()).orElseThrow();
         sessao.iniciar(atualizado);
+        auditoria.registrarAcesso(EventoAcesso.TROCA_SENHA, conectado.login().valor(), conectado.id());
         LOG.info("Usuário {} trocou a senha", conectado.login());
         return atualizado;
     }

@@ -125,6 +125,24 @@ class UsuarioTest {
     }
 
     @Test
+    void auditoriaEPadraoDoAdministradorELiberavelSoParaOEngenheiro() {
+        assertTrue(Perfil.ADMINISTRADOR.permite(Permissao.CONSULTAR_AUDITORIA));
+        assertFalse(Perfil.ENGENHEIRO.permite(Permissao.CONSULTAR_AUDITORIA));
+        assertFalse(Perfil.TECNICO_CAMPO.permite(Permissao.CONSULTAR_AUDITORIA));
+
+        var engenheiro = usuario(Perfil.ENGENHEIRO, PermissoesIndividuais.liberando(Permissao.CONSULTAR_AUDITORIA));
+        assertTrue(engenheiro.permite(Permissao.CONSULTAR_AUDITORIA));
+
+        var tecnico = assertThrows(IllegalArgumentException.class, () -> usuario(Perfil.TECNICO_CAMPO,
+                PermissoesIndividuais.liberando(Permissao.CONSULTAR_AUDITORIA)));
+        assertTrue(tecnico.getMessage().contains("não pode ser liberada para o perfil TECNICO_CAMPO"),
+                tecnico.getMessage());
+        assertFalse(usuario(Perfil.ADMINISTRADOR, PermissoesIndividuais.retirando(Permissao.CONSULTAR_AUDITORIA))
+                .permite(Permissao.CONSULTAR_AUDITORIA));
+        assertTrue(Permissao.EXECUTAR_CALCULOS.liberavelPara(Perfil.TECNICO_CAMPO));
+    }
+
+    @Test
     void senhaForte() {
         assertDoesNotThrow(() -> PoliticaSenha.verificar("barragem2026".toCharArray(), ANA));
         assertThrows(IllegalArgumentException.class, () -> PoliticaSenha.verificar("curta1".toCharArray(), ANA));

@@ -29,10 +29,28 @@ public enum Permissao {
      * Registrar que um contato do PAE foi acionado numa emergência e a confirmação de recebimento. Padrão dos três
      * perfis: quem faz as ligações pode ser o técnico em campo.
      */
-    REGISTRAR_ACIONAMENTOS;
+    REGISTRAR_ACIONAMENTOS,
+    /**
+     * Consultar a auditoria da barragem: alterações, exclusões e eventos de acesso (RF-12). Padrão do administrador;
+     * pode ser liberada para engenheiros, nunca para técnicos de campo.
+     */
+    CONSULTAR_AUDITORIA;
 
-    /** Se o administrador pode dar esta permissão a um usuário cujo perfil não a tem. */
+    /** Se a Central pode dar esta permissão a algum usuário cujo perfil não a tem. */
     public boolean liberavel() {
-        return this == EXECUTAR_CALCULOS;
+        return this == EXECUTAR_CALCULOS || this == CONSULTAR_AUDITORIA;
+    }
+
+    /**
+     * Se a Central pode dar esta permissão a um usuário deste perfil que não a tem por padrão: {@link
+     * #EXECUTAR_CALCULOS} a qualquer perfil (na prática, ao técnico de campo); {@link #CONSULTAR_AUDITORIA} só ao
+     * engenheiro.
+     */
+    public boolean liberavelPara(Perfil perfil) {
+        return switch (this) {
+            case EXECUTAR_CALCULOS -> true;
+            case CONSULTAR_AUDITORIA -> perfil == Perfil.ENGENHEIRO || perfil == Perfil.ADMINISTRADOR;
+            default -> false;
+        };
     }
 }
