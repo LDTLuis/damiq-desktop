@@ -183,8 +183,8 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
       imutável (v7, ordenado pelo tempo), referências enviadas ao servidor vão pelo UUID;
     - **usuário identificado pelo UUID da Central**, não pelo login (o login pode ser renomeado na Central);
     - a Central publica para cada aparelho **só as barragens dele**, com os usuários e contatos delas (LGPD e
-      menos dados expostos se o aparelho for perdido). **Em aberto:** como a Central sabe quais barragens são
-      de cada aparelho (pelos usuários que entram nele ou por um cadastro de aparelhos);
+      menos dados expostos se o aparelho for perdido). A Central sabe quais são por um **cadastro de aparelhos**
+      (cada aparelho com as suas barragens; um aparelho perdido pode ser desativado lá);
     - **dados de teste não sobem** para a Central: ficam no aparelho e somem na limpeza.
 
 ## 5. Como trabalhamos
