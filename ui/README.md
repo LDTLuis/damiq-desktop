@@ -83,6 +83,10 @@ os controladores são beans protótipo da `ConfiguracaoInterface`, entregues ao 
 - **Gráficos (`LineChart`):** altura fixa, legenda própria, limites tracejados; o gráfico redefine as classes das
   marcas ao incluí-las, então as classes (`ponto-leitura`, `marcador-*`) entram depois de montar a série.
 
+Padrão para agentes (Claude Code): a skill [`desktop-javafx-implementation`](../.claude/skills/desktop-javafx-implementation/SKILL.md)
+resume este README, as regras do Guia do front, o protótipo na canvas, a conferência rodando o app e a
+documentação a atualizar; mantenha-a em dia quando o padrão mudar.
+
 Protótipos e decisões: canvas "DAMIQ — Protótipos da tela principal" (página "Redesign · bancada técnica").
 
 Testes: modelos das telas, `Mensagens`, `Formatos`, `Tema`/`PreferenciasInterface` e `SituacaoAtual` com JUnit em

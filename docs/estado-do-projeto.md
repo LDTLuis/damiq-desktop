@@ -217,6 +217,9 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
   exceções específicas por porta, Javadoc curto explicando o porquê. Testes: unitários com Mockito ou fakes em
   memória, repositórios contra SQLite temporário (`@TempDir`), integração com o motor real via
   `MotorInstalado.exigir()`; `AutoriaDeTeste` para os repositórios.
+- **Telas (JavaFX)**: siga a skill `.claude/skills/desktop-javafx-implementation/SKILL.md` (padrão das telas,
+  linguagem visual, protótipo na canvas junto com o app, conferência rodando, documentação); atualize-a quando o
+  padrão mudar.
 - **Particularidades desta máquina (Windows)**: o git usa o OpenSSH do Windows (`core.sshCommand`) — o
   push por SSH funciona; o `ssh` do Git Bash não. Para ler os PDFs do professor: `pdftotext -layout` (texto
   sai em Latin-1). Ao passar caminhos para o app pelo Git Bash, use `cygpath -m`.
