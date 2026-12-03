@@ -16,4 +16,5 @@ include(
     "aplicacao",
     "infraestrutura",
     "inicializacao",
+    "ui",
 )
