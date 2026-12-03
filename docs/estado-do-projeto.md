@@ -176,6 +176,16 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
     `CONSULTAR_AUDITORIA` é padrão do administrador e **liberável só para o engenheiro** (nunca para o técnico):
     a liberação passou a depender do perfil (`Permissao.liberavelPara`). A auditoria não se altera nem se apaga,
     exceto a dos dados de teste, apagada na limpeza deles.
+19. **Sincronização com a Central** (decidido em 02/12/2026; implementação quando a API existir):
+    - a **auditoria também vai para o servidor** e continua no aparelho (só linhas novas, nunca alteradas);
+    - **UUID em todas as tabelas**: gerado no aparelho nas tabelas que nascem nele; recebido da Central nas que
+      são cópia dela. O `id` INTEGER continua como chave local (junções e FKs); o UUID é coluna à parte, única e
+      imutável (v7, ordenado pelo tempo), referências enviadas ao servidor vão pelo UUID;
+    - **usuário identificado pelo UUID da Central**, não pelo login (o login pode ser renomeado na Central);
+    - a Central publica para cada aparelho **só as barragens dele**, com os usuários e contatos delas (LGPD e
+      menos dados expostos se o aparelho for perdido). **Em aberto:** como a Central sabe quais barragens são
+      de cada aparelho (pelos usuários que entram nele ou por um cadastro de aparelhos);
+    - **dados de teste não sobem** para a Central: ficam no aparelho e somem na limpeza.
 
 ## 5. Como trabalhamos
 
@@ -218,8 +228,8 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 - **Formulário oficial da SEMAD (IN 01/2020) e do SNISB**: para completar o catálogo e definir obrigatórios.
 - **API da Central**: hoje configuração e cadastro vêm de arquivos locais (`FonteConfiguracaoArquivo`,
   `FonteCadastroBarragensArquivo`); trocar por clientes REST quando existir.
-- **Sincronização com o servidor da Central (PostgreSQL)**: fila de envio local; identificador global (UUID)
-  nas tabelas sincronizadas, porque os ids INTEGER de cada aparelho colidem no servidor (migração nova);
+- **Sincronização com o servidor da Central (PostgreSQL)**: regras na decisão 19; fila de envio local;
+  migração nova com o UUID em todas as tabelas (os ids INTEGER de cada aparelho colidem no servidor);
   reenvio seguro pela unicidade de `medicao` (barragem + instrumento + momento); **em aberto** a regra de
   conflito quando dois aparelhos alteram a mesma notificação.
 - **Banco criptografado**: o documento de requisitos fala em "Local Encrypted DB"; se exigido, trocar o driver
@@ -240,7 +250,7 @@ quando o fuso original importa; booleanos INTEGER 0/1; tabelas `STRICT`; valores
 - Tarefas automáticas (inicialização, `NotificarAlertas` disparado pelo processamento) não passam pelo
   `ControleAcesso`: rodam em nome do usuário conectado ou do "sistema".
 - Senha trocada no aparelho não vai para a Central (depende da sincronização).
-- Chave do usuário é o `login`; se a Central permitir renomear, o contrato precisa de um id estável.
+- Chave do usuário é o `login`; passa a ser o UUID da Central com a sincronização (decisão 19).
 - Histórico das versões do cadastro de barragens não é guardado como tal; a auditoria guarda cada campo alterado.
 - Auditoria: a exclusão física (só de teste) fica em nome do "sistema", porque o banco não sabe quem apagou; a
   auditoria ainda não vai para o servidor da Central (depende da sincronização) e cresce sem limite no aparelho.
