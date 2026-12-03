@@ -1,0 +1,248 @@
+/*
+ * Estilo padrão do DAMIQ Desktop: simples e limpo, sem biblioteca externa. As cores de situação seguem o PAE
+ * (verde, amarelo, laranja/vermelho). O layout definitivo será revisto pelo front (Pedro).
+ */
+
+.root {
+    -damiq-primaria: #1f4e79;
+    -damiq-primaria-escura: #163a5b;
+    -damiq-fundo: #f3f5f8;
+    -damiq-borda: #d8dee6;
+    -damiq-texto: #1f2933;
+    -damiq-texto-suave: #5b6b7b;
+    -damiq-ok: #2e7d32;
+    -damiq-aviso: #c79100;
+    -damiq-alerta: #e65100;
+    -damiq-critico: #c62828;
+    -fx-font-family: "Segoe UI", "Ubuntu", "Helvetica Neue", sans-serif;
+    -fx-font-size: 13px;
+    -fx-text-fill: -damiq-texto;
+    -fx-background-color: -damiq-fundo;
+}
+
+/* ---------- Acesso (Entrar, Trocar senha) ---------- */
+
+.fundo-acesso {
+    -fx-background-color: linear-gradient(to bottom right, #1f4e79, #2f6f9f);
+}
+
+.cartao-acesso {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 18, 0, 0, 4);
+}
+
+.marca {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -damiq-primaria;
+}
+
+.titulo {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -damiq-primaria;
+}
+
+.subtitulo {
+    -fx-text-fill: -damiq-texto-suave;
+}
+
+.dica {
+    -fx-text-fill: -damiq-texto-suave;
+    -fx-font-size: 12px;
+}
+
+.mensagem-erro {
+    -fx-text-fill: -damiq-critico;
+    -fx-background-color: #fdecea;
+    -fx-background-radius: 4;
+    -fx-padding: 8;
+    -fx-max-width: infinity;
+}
+
+.botao-principal {
+    -fx-background-color: -damiq-primaria;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4;
+    -fx-padding: 7 16;
+    -fx-cursor: hand;
+}
+
+.botao-principal:hover {
+    -fx-background-color: -damiq-primaria-escura;
+}
+
+/* ---------- Janela principal ---------- */
+
+.cabecalho {
+    -fx-background-color: -damiq-primaria;
+}
+
+.marca-cabecalho {
+    -fx-text-fill: white;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.barragem-cabecalho {
+    -fx-text-fill: white;
+    -fx-font-size: 15px;
+}
+
+.marca-teste {
+    -fx-background-color: #ffca28;
+    -fx-text-fill: #3e2723;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-padding: 2 8;
+    -fx-background-radius: 10;
+}
+
+.usuario-cabecalho {
+    -fx-text-fill: #dbe7f3;
+}
+
+.botao-sair {
+    -fx-background-color: transparent;
+    -fx-border-color: #dbe7f3;
+    -fx-border-radius: 4;
+    -fx-text-fill: white;
+    -fx-cursor: hand;
+}
+
+.menu-lateral {
+    -fx-background-color: white;
+    -fx-border-color: transparent -damiq-borda transparent transparent;
+}
+
+.item-menu {
+    -fx-background-color: transparent;
+    -fx-alignment: center-left;
+    -fx-padding: 9 12;
+    -fx-background-radius: 4;
+    -fx-cursor: hand;
+}
+
+.item-menu:hover {
+    -fx-background-color: #eaf1f8;
+}
+
+.item-menu-selecionado {
+    -fx-background-color: #dbe7f3;
+    -fx-text-fill: -damiq-primaria;
+    -fx-font-weight: bold;
+}
+
+.item-menu:disabled {
+    -fx-opacity: 0.45;
+}
+
+/* ---------- Painel ---------- */
+
+.cartao {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: -damiq-borda;
+    -fx-border-radius: 8;
+    -fx-padding: 14;
+}
+
+.cartao-titulo {
+    -fx-text-fill: -damiq-texto-suave;
+    -fx-font-size: 12px;
+}
+
+.cartao-valor {
+    -fx-font-size: 14px;
+}
+
+.secao-titulo {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.status {
+    -fx-text-fill: -damiq-texto-suave;
+}
+
+.selo-nivel, .selo-situacao {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 12;
+    -fx-background-radius: 14;
+    -fx-text-fill: white;
+    -fx-background-color: #90a4ae;
+}
+
+.nivel-0, .selo-situacao.severidade-ok { -fx-background-color: -damiq-ok; }
+.nivel-1 { -fx-background-color: #43a047; }
+.nivel-2, .selo-situacao.severidade-aviso { -fx-background-color: -damiq-aviso; }
+.selo-situacao.severidade-alerta { -fx-background-color: -damiq-alerta; }
+.nivel-3, .selo-situacao.severidade-critico { -fx-background-color: -damiq-critico; }
+
+.contador {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.contador-critico { -fx-text-fill: -damiq-critico; }
+.contador-alerta { -fx-text-fill: -damiq-alerta; }
+.contador-aviso { -fx-text-fill: -damiq-aviso; }
+
+.contador-rotulo {
+    -fx-font-size: 11px;
+    -fx-text-fill: -damiq-texto-suave;
+}
+
+.faixa-emergencia {
+    -fx-background-color: -damiq-critico;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 10 14;
+    -fx-background-radius: 6;
+}
+
+/* Linhas da tabela pela situação do instrumento */
+.table-row-cell.linha-aviso { -fx-background-color: #fff8e1; }
+.table-row-cell.linha-alerta { -fx-background-color: #fff0e6; }
+.table-row-cell.linha-critico { -fx-background-color: #fdecea; }
+.table-row-cell:selected { -fx-background-color: #cfe0f1; }
+.table-row-cell .table-cell { -fx-text-fill: -damiq-texto; }
+
+.table-cell.selo-ok { -fx-text-fill: -damiq-ok; -fx-font-weight: bold; }
+.table-cell.selo-aviso { -fx-text-fill: -damiq-aviso; -fx-font-weight: bold; }
+.table-cell.selo-alerta { -fx-text-fill: -damiq-alerta; -fx-font-weight: bold; }
+.table-cell.selo-critico { -fx-text-fill: -damiq-critico; -fx-font-weight: bold; }
+
+/* Gráfico da série */
+.grafico-serie .chart-plot-background {
+    -fx-background-color: white;
+}
+
+.grafico-serie .chart-series-line.linha-leituras {
+    -fx-stroke: -damiq-primaria;
+    -fx-stroke-width: 2px;
+}
+
+.grafico-serie .chart-series-line.linha-limite {
+    -fx-stroke-width: 1.5px;
+    -fx-stroke-dash-array: 8 5;
+}
+
+.grafico-serie .chart-series-line.linha-limite-aviso { -fx-stroke: -damiq-aviso; }
+.grafico-serie .chart-series-line.linha-limite-alerta { -fx-stroke: -damiq-alerta; }
+.grafico-serie .chart-series-line.linha-limite-critico { -fx-stroke: -damiq-critico; }
+
+/* o gráfico também põe "chart-line-symbol default-colorN" nas marcas: o seletor precisa ser mais específico */
+.grafico-serie .chart-line-symbol.ponto {
+    -fx-background-radius: 5;
+    -fx-padding: 3;
+    -fx-background-color: -damiq-primaria;
+    -fx-background-insets: 0;
+}
+
+.grafico-serie .chart-line-symbol.ponto-aviso { -fx-background-color: -damiq-aviso; -fx-padding: 5; }
+.grafico-serie .chart-line-symbol.ponto-alerta { -fx-background-color: -damiq-alerta; -fx-padding: 5; }
+.grafico-serie .chart-line-symbol.ponto-critico { -fx-background-color: -damiq-critico; -fx-padding: 5; }

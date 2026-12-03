@@ -1,0 +1,24 @@
+{
+  "versao": 1,
+  "fuso_padrao": "-03:00",
+  "sensores": {
+    "PZ-01": {
+      "tipo": "pressao",
+      "frequencia_esperada_s": 21600,
+      "faixa": { "min": 0, "max": 500, "unidade": "kPa" },
+      "limites_alerta": { "unidade": "kPa", "acima": { "aviso": 180, "alerta": 215, "critico": 260 } }
+    },
+    "NV-01": {
+      "tipo": "nivel",
+      "frequencia_esperada_s": 21600,
+      "faixa": { "min": 720, "max": 760, "unidade": "m" },
+      "limites_alerta": { "unidade": "m", "acima": { "aviso": 750, "alerta": 751.5, "critico": 752.5 } }
+    },
+    "MS-01": {
+      "tipo": "deslocamento",
+      "frequencia_esperada_s": 21600,
+      "faixa": { "min": -50, "max": 50, "unidade": "mm" },
+      "limites_alerta": { "unidade": "mm", "acima": { "aviso": 10, "alerta": 15, "critico": 20 } }
+    }
+  }
+}

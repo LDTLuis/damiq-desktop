@@ -45,4 +45,23 @@ ui/src/main/resources/br/com/damiq/desktop/ui/
 5. Os controladores são criados pelo módulo `inicializacao` (Spring), que entrega os casos de uso; o `ui` não
    conhece o Spring.
 
-Estado: só a estrutura de pastas. O JavaFX entra no Gradle com a primeira tela.
+## Estado
+
+JavaFX 21.0.13 (linha LTS; a 24 em diante exige JDK 22) pelo plugin `org.openjfx.javafxplugin`, aplicado também
+na `inicializacao`, que monta o aplicativo. A `inicializacao` sobe o back e só então chama `AplicativoDamiq.abrir`;
+os controladores são beans protótipo da `ConfiguracaoInterface`, entregues ao `FXMLLoader` pelo `Navegador`.
+
+| Tela | Peças | Situação |
+|---|---|---|
+| Entrar e Trocar senha (`acesso`) | `EntrarControlador`/`Modelo`, `TrocarSenhaControlador`/`Modelo`, `entrar.fxml`, `trocar-senha.fxml` | pronta |
+| Janela principal (`principal`) | `PrincipalControlador`/`Modelo`, `ItemMenu`, `principal.fxml` | pronta; só o Painel ativo no menu |
+| Painel (`painel`) | `PainelControlador`/`Modelo`, `LinhaInstrumento`, `PontoGrafico`, `LimiteGrafico`, `ResumoImportacao`, `painel.fxml` | pronto, com importação de leituras |
+| Demais (`notificacao`, `emergencia`, `calculo`, `auditoria`, `administracao`) | — | aparecem desativadas no menu |
+
+Peças comuns (`comum`): `Navegador` (troca de telas), `SegundoPlano` (casos de uso em `Task`, resultado na thread
+da tela), `Mensagens`/`Mensagem` (exceção → texto do catálogo), `Formatos` (datas no fuso America/Sao_Paulo,
+números, rótulos), `Avisos` (diálogos) e `AplicativoDamiq`. Estilo em `estilos/damiq.css`, padrão e simples, para
+ser revisto pelo front.
+
+Testes: modelos das telas e `Mensagens`/`Formatos` com JUnit em `ui/src/test`, sem abrir janela (o CI do Ubuntu
+não tem tela). Para ver as telas com dados, use [`docs/demonstracao`](../docs/demonstracao/README.md).
