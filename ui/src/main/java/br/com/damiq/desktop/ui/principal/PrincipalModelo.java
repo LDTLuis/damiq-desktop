@@ -31,6 +31,7 @@ public final class PrincipalModelo {
     private final ObjectProperty<ItemMenu> selecionado = new SimpleObjectProperty<>();
     private final StringProperty motor = new SimpleStringProperty("");
     private final BooleanProperty motorDisponivel = new SimpleBooleanProperty(false);
+    private final BooleanProperty barraStatusVisivel = new SimpleBooleanProperty(true);
 
     public PrincipalModelo(Formatos formatos) {
         this.formatos = Validacao.obrigatorio(formatos, "formatos");
@@ -100,6 +101,16 @@ public final class PrincipalModelo {
 
     public BooleanProperty motorDisponivelProperty() {
         return motorDisponivel;
+    }
+
+    /** Barra de status (rodapé) visível; escondida, sobra só a alça com a seta para mostrá-la de novo. */
+    public BooleanProperty barraStatusVisivelProperty() {
+        return barraStatusVisivel;
+    }
+
+    /** Esconde ou mostra a barra de status. */
+    public void alternarBarraStatus() {
+        barraStatusVisivel.set(!barraStatusVisivel.get());
     }
 
     public String fuso() {

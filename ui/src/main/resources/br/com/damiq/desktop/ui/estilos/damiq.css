@@ -289,6 +289,25 @@
 .barra-status .status-ok { -fx-text-fill: -d-ok; }
 .barra-status .status-erro { -fx-text-fill: -d-critico; }
 
+/* Seta que esconde a barra de status; escondida, sobra uma alça fina com a seta para mostrá-la */
+.botao-alca-status {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0 2 0 2;
+    -fx-min-height: 14px;
+}
+
+.botao-alca-status:hover { -fx-background-color: -d-elevado; }
+
+.alca-status {
+    -fx-background-color: -d-painel;
+    -fx-border-color: -d-linha transparent transparent transparent;
+    -fx-min-height: 14px;
+    -fx-pref-height: 14px;
+    -fx-max-height: 14px;
+    -fx-padding: 0 14 0 14;
+}
+
 /* ---------- Visão geral ---------- */
 
 .titulo-area {

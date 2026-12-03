@@ -8,6 +8,7 @@ import br.com.damiq.desktop.ui.comum.EstadoAplicativo;
 import br.com.damiq.desktop.ui.comum.Formatos;
 import br.com.damiq.desktop.ui.comum.Mensagens;
 import br.com.damiq.desktop.ui.comum.Navegador;
+import br.com.damiq.desktop.ui.comum.PreferenciasInterface;
 import br.com.damiq.desktop.ui.comum.SituacaoAtual;
 import java.util.EnumMap;
 import java.util.Map;
@@ -18,6 +19,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -36,6 +38,7 @@ public final class PrincipalControlador {
     private final Mensagens mensagens;
     private final SituacaoAtual situacaoAtual;
     private final EstadoAplicativo estadoAplicativo;
+    private final PreferenciasInterface preferencias;
     private final PrincipalModelo modelo;
     private final Map<ItemMenu, Button> botoes = new EnumMap<>(ItemMenu.class);
 
@@ -72,6 +75,12 @@ public final class PrincipalControlador {
     @FXML
     private Label statusFuso;
 
+    @FXML
+    private HBox barraStatus;
+
+    @FXML
+    private HBox alcaStatus;
+
     public PrincipalControlador(
             Sessao sessao,
             ConsultarBarragens consultarBarragens,
@@ -79,13 +88,15 @@ public final class PrincipalControlador {
             Mensagens mensagens,
             Formatos formatos,
             SituacaoAtual situacaoAtual,
-            EstadoAplicativo estadoAplicativo) {
+            EstadoAplicativo estadoAplicativo,
+            PreferenciasInterface preferencias) {
         this.sessao = Validacao.obrigatorio(sessao, "sessão");
         this.consultarBarragens = Validacao.obrigatorio(consultarBarragens, "consultar barragens");
         this.navegador = Validacao.obrigatorio(navegador, "navegador");
         this.mensagens = Validacao.obrigatorio(mensagens, "mensagens");
         this.situacaoAtual = Validacao.obrigatorio(situacaoAtual, "situação atual");
         this.estadoAplicativo = Validacao.obrigatorio(estadoAplicativo, "estado do aplicativo");
+        this.preferencias = Validacao.obrigatorio(preferencias, "preferências");
         this.modelo = new PrincipalModelo(formatos);
     }
 
@@ -102,6 +113,12 @@ public final class PrincipalControlador {
         statusMotor.textProperty().bind(modelo.motorProperty());
         statusTeste.visibleProperty().bind(modelo.barragemTesteProperty());
         statusTeste.managedProperty().bind(statusTeste.visibleProperty());
+        modelo.barraStatusVisivelProperty().set(preferencias.barraStatusVisivel());
+        barraStatus.visibleProperty().bind(modelo.barraStatusVisivelProperty());
+        barraStatus.managedProperty().bind(barraStatus.visibleProperty());
+        alcaStatus.visibleProperty().bind(modelo.barraStatusVisivelProperty().not());
+        alcaStatus.managedProperty().bind(alcaStatus.visibleProperty());
+        modelo.barraStatusVisivelProperty().addListener((obs, antes, agora) -> preferencias.guardarBarraStatus(agora));
         try {
             // consulta local e rápida (uma linha do banco): pode ficar na thread da tela
             modelo.carregar(sessao.exigirUsuario(), consultarBarragens.doUsuario(), estadoAplicativo.versaoMotor());
@@ -177,6 +194,12 @@ public final class PrincipalControlador {
     private void trocarEstiloPae(String estilo) {
         quadradoPae.getStyleClass().removeIf(c -> c.startsWith("pae-") && !c.equals("pae-quadrado"));
         quadradoPae.getStyleClass().add(estilo);
+    }
+
+    /** Seta no fim da barra de status (esconde) ou na alça que sobra (mostra de novo). */
+    @FXML
+    private void alternarBarraStatus() {
+        modelo.alternarBarraStatus();
     }
 
     @FXML

@@ -76,6 +76,8 @@ os controladores são beans protótipo da `ConfiguracaoInterface`, entregues ao 
 - **Peças comuns (`comum`):** `Navegador` (troca de telas e tema), `SegundoPlano` (casos de uso em `Task`,
   resultado na thread da tela), `Mensagens`/`Mensagem` (exceção → texto do catálogo), `Formatos` (datas no fuso
   America/Sao_Paulo, números, rótulos, símbolos de estado), `Avisos` (diálogos) e `AplicativoDamiq`.
+- **Barra de status:** recolhe para baixo pela seta no fim dela; escondida, sobra uma alça de 14 px com a seta para
+  mostrá-la. A escolha fica nas `PreferenciasInterface`, como o tema.
 - **Compartilhado:** `SituacaoAtual` (nível do PAE e contador de notificações que a janela principal mostra; quem
   consulta a situação atualiza) e `EstadoAplicativo` (versão do motor para a barra de status).
 - **Gráficos (`LineChart`):** altura fixa, legenda própria, limites tracejados; o gráfico redefine as classes das

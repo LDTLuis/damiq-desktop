@@ -36,6 +36,16 @@ class TemaESituacaoTest {
     }
 
     @Test
+    void barraDeStatusVisivelPorPadraoEEscondidaFicaGuardada() {
+        var preferencias = new PreferenciasInterface(no);
+        assertEquals(true, preferencias.barraStatusVisivel());
+
+        preferencias.guardarBarraStatus(false);
+
+        assertEquals(false, new PreferenciasInterface(no).barraStatusVisivel());
+    }
+
+    @Test
     void situacaoAtualParaABarraDeContextoEOTrilho() {
         var situacao = new SituacaoAtual();
         assertEquals("SEM PROCESSAMENTO", situacao.nivelPaeProperty().get());

@@ -97,9 +97,10 @@ public class ConfiguracaoInterface {
             Mensagens mensagens,
             Formatos formatos,
             SituacaoAtual situacaoAtual,
-            EstadoAplicativo estadoAplicativo) {
-        return new PrincipalControlador(
-                sessao, consultarBarragens, navegador, mensagens, formatos, situacaoAtual, estadoAplicativo);
+            EstadoAplicativo estadoAplicativo,
+            PreferenciasInterface preferenciasInterface) {
+        return new PrincipalControlador(sessao, consultarBarragens, navegador, mensagens, formatos, situacaoAtual,
+                estadoAplicativo, preferenciasInterface);
     }
 
     @Bean

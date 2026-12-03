@@ -43,6 +43,15 @@ class PrincipalModeloTest {
     }
 
     @Test
+    void barraDeStatusEsconde() {
+        assertTrue(modelo.barraStatusVisivelProperty().get());
+        modelo.alternarBarraStatus();
+        assertFalse(modelo.barraStatusVisivelProperty().get());
+        modelo.alternarBarraStatus();
+        assertTrue(modelo.barraStatusVisivelProperty().get());
+    }
+
+    @Test
     void trilhoConformeAsPermissoesSemConfiguracoes() {
         modelo.carregar(Exemplos.usuario(Perfil.ADMINISTRADOR), barragemTeste, Optional.empty());
         assertEquals(List.of(ItemMenu.VISAO_GERAL, ItemMenu.NOTIFICACOES, ItemMenu.EMERGENCIA, ItemMenu.CALCULOS,

@@ -4,12 +4,14 @@ import br.com.damiq.desktop.dominio.Validacao;
 import java.util.prefs.Preferences;
 
 /**
- * Preferências da interface guardadas neste aparelho para o próximo acesso (hoje, só o tema). Não vão para o banco:
+ * Preferências da interface guardadas neste aparelho para o próximo acesso (tema e barra de status visível ou
+ * escondida). Não vão para o banco:
  * são do aparelho, não da barragem nem do usuário.
  */
 public final class PreferenciasInterface {
 
     private static final String TEMA = "tema";
+    private static final String BARRA_STATUS = "barraStatusVisivel";
 
     private final Preferences no;
 
@@ -28,5 +30,14 @@ public final class PreferenciasInterface {
 
     public void guardarTema(Tema tema) {
         no.put(TEMA, Validacao.obrigatorio(tema, "tema").name());
+    }
+
+    /** Barra de status (rodapé) visível; aparece por padrão. */
+    public boolean barraStatusVisivel() {
+        return no.getBoolean(BARRA_STATUS, true);
+    }
+
+    public void guardarBarraStatus(boolean visivel) {
+        no.putBoolean(BARRA_STATUS, visivel);
     }
 }

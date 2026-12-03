@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.control.MenuButton?>
 <?import javafx.scene.control.MenuItem?>
 <?import javafx.scene.control.SeparatorMenuItem?>
@@ -50,12 +52,25 @@
         <StackPane fx:id="conteudo"/>
     </center>
     <bottom>
-        <HBox styleClass="barra-status" alignment="CENTER_LEFT">
-            <Label fx:id="statusMotor"/>
-            <Label text="banco local"/>
-            <Label fx:id="statusTeste" text="barragem de teste: os dados gerados podem ser apagados" styleClass="status-aviso"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="statusFuso"/>
-        </HBox>
+        <VBox>
+            <HBox fx:id="barraStatus" styleClass="barra-status" alignment="CENTER_LEFT">
+                <Label fx:id="statusMotor"/>
+                <Label text="banco local"/>
+                <Label fx:id="statusTeste" text="barragem de teste: os dados gerados podem ser apagados" styleClass="status-aviso"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="statusFuso"/>
+                <Button onAction="#alternarBarraStatus" styleClass="botao-alca-status">
+                    <graphic><SVGPath content="M6 9l6 6 6-6" styleClass="icone-linha" scaleX="0.55" scaleY="0.55"/></graphic>
+                    <tooltip><Tooltip text="Esconder a barra de status"/></tooltip>
+                </Button>
+            </HBox>
+            <!-- barra escondida: sobra a alça com a seta para mostrá-la de novo -->
+            <HBox fx:id="alcaStatus" styleClass="alca-status" alignment="CENTER_RIGHT">
+                <Button onAction="#alternarBarraStatus" styleClass="botao-alca-status">
+                    <graphic><SVGPath content="M18 15l-6-6-6 6" styleClass="icone-linha" scaleX="0.55" scaleY="0.55"/></graphic>
+                    <tooltip><Tooltip text="Mostrar a barra de status"/></tooltip>
+                </Button>
+            </HBox>
+        </VBox>
     </bottom>
 </BorderPane>
